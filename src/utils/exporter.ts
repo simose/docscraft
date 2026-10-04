@@ -1,0 +1,327 @@
+import { toCanvas, toPng } from 'html-to-image';
+
+const XHTMLNS = 'http://www.w3.org/1999/xhtml';
+
+const SAFE_CARD_CSS = `
+/* <![CDATA[ */
+* { margin:0; padding:0; box-sizing:border-box; }
+.xcard {
+  width: 100%;
+  max-width: 560px;
+  background: #ffffff;
+  border: 1px solid #dde3ea;
+  border-radius: 18px;
+  padding: 22px 24px 20px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  color: #0f1419;
+  box-sizing: border-box;
+}
+.xcard .xh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.xcard .xav {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  flex: 0 0 42px;
+  background: linear-gradient(135deg, #ff8a4c, #e14b5a);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  font-size: 16px;
+}
+.xcard .xn {
+  font-size: 14.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.xcard .xs {
+  font-size: 12.5px;
+  color: #5b6770;
+  margin-top: 1px;
+}
+.xcard .xt {
+  font-size: 11.5px;
+  color: #88929e;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.xcard .unit {
+  font-size: 15px;
+  line-height: 1.75;
+  color: #0f1419;
+  word-break: break-word;
+}
+.xcard .unit + .unit {
+  margin-top: 14px;
+}
+.xcard .en {
+  white-space: normal;
+}
+.xcard .zh {
+  margin-top: 5px;
+  font-size: 13.6px;
+  line-height: 1.8;
+  color: #55626f;
+}
+.xcard .tk {
+  color: #1d9bf0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.xcard .divider {
+  height: 1px;
+  background: #eff2f6;
+  margin: 16px 0 10px;
+}
+.xcard .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+.xcard .chip {
+  font-size: 12px;
+  font-weight: 600;
+  color: #1d9bf0;
+  background: #eaf6ff;
+  border: 1px solid #d5edff;
+  border-radius: 20px;
+  padding: 2px 10px;
+}
+.xcard .markdown-content { width: 100%; }
+.xcard .markdown-content p { margin: 0; line-height: inherit; }
+.xcard .markdown-content p + p { margin-top: 6px; }
+.xcard .markdown-content h1, .xcard .markdown-content h2, .xcard .markdown-content h3, .xcard .markdown-content h4 { color: #0f1419; font-weight: 750; line-height: 1.35; margin: 8px 0 4px; }
+.xcard .markdown-content h1 { font-size: 18px; }
+.xcard .markdown-content h2 { font-size: 16.5px; }
+.xcard .markdown-content h3 { font-size: 15px; }
+.xcard .markdown-content h4 { font-size: 14px; }
+.xcard .markdown-content strong { font-weight: 700; color: inherit; }
+.xcard .markdown-content em { font-style: italic; }
+.xcard .markdown-content del { text-decoration: line-through; opacity: 0.75; }
+.xcard .markdown-content code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.88em; background: #f1f4f8; color: #d63384; padding: 1.5px 5.5px; border-radius: 4px; border: 1px solid #e1e7ee; }
+.xcard .markdown-content pre { margin: 8px 0; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
+.xcard .markdown-content pre code { background: transparent; padding: 0; border: none; color: #1e293b; font-size: inherit; }
+.xcard .markdown-content blockquote { margin: 8px 0; padding: 6px 12px; border-left: 3.5px solid #1d9bf0; background: #f0f7ff; border-radius: 0 8px 8px 0; color: #334155; font-style: normal; }
+.xcard .markdown-content ul { list-style-type: disc; margin: 6px 0; padding-left: 20px; }
+.xcard .markdown-content ol { list-style-type: decimal; margin: 6px 0; padding-left: 20px; }
+.xcard .markdown-content li { margin: 3px 0; line-height: 1.6; }
+.xcard .markdown-content li > p { display: inline; }
+.xcard .markdown-content a { color: #1d9bf0; text-decoration: underline; text-underline-offset: 2px; }
+.xcard .markdown-content hr { border: none; border-top: 1px solid #eff2f6; margin: 12px 0; }
+.xcard .markdown-content table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
+.xcard .markdown-content th, .xcard .markdown-content td { border: 1px solid #e2e8f0; padding: 5px 8px; text-align: left; }
+.xcard .markdown-content th { background: #f8fafc; font-weight: 600; }
+/* ]]> */
+`;
+
+function serializeXHTML(node: Node): string {
+  try {
+    let s = new XMLSerializer().serializeToString(node);
+    if (s && !s.includes(`xmlns="${XHTMLNS}"`)) {
+      s = s.replace(/^<([a-zA-Z][\w:-]*)/, `<$1 xmlns="${XHTMLNS}"`);
+    }
+    // ensure self-closing void elements for valid XML
+    s = s.replace(/<(br|hr|img|input)([^>]*)(?<!\/)>/gi, '<$1$2/>');
+    // Escape naked ampersands that are not already valid XML entities
+    s = s.replace(/&(?!(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);)/g, '&amp;');
+    return s;
+  } catch (e) {
+    const el = node as HTMLElement;
+    let s = el.outerHTML || '';
+    s = s.replace(/<(br|hr|img|input)([^>]*)(?<!\/)>/gi, '<$1$2/>');
+    s = s.replace(/&(?!(?:[a-zA-Z]+|#\d+|#x[0-9a-fA-F]+);)/g, '&amp;');
+    return `<div xmlns="${XHTMLNS}">${s}</div>`;
+  }
+}
+
+function renderWithSvgForeignObject(cardEl: HTMLElement): Promise<HTMLCanvasElement> {
+  return new Promise((resolve, reject) => {
+    try {
+      const W = Math.max(320, cardEl.offsetWidth || 560);
+      const host = document.createElement('div');
+      host.style.cssText = `position:fixed;left:-20000px;top:0;width:${W}px;background:#ffffff;z-index:-5;visibility:hidden;`;
+
+      const clone = cardEl.cloneNode(true) as HTMLElement;
+      host.appendChild(clone);
+      document.body.appendChild(host);
+
+      const H = Math.max(40, Math.ceil(host.getBoundingClientRect().height || cardEl.offsetHeight || 300));
+      const xml = serializeXHTML(clone);
+      document.body.removeChild(host);
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+        <foreignObject x="0" y="0" width="100%" height="100%">
+          <div xmlns="${XHTMLNS}" style="width:${W}px;box-sizing:border-box;">
+            <style>
+              ${SAFE_CARD_CSS}
+            </style>
+            ${xml}
+          </div>
+        </foreignObject>
+      </svg>`;
+
+      let sc = 2;
+      if (H * sc > 16384) sc = Math.max(1, Math.floor(16384 / H));
+
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = Math.round(W * sc);
+          c.height = Math.round(H * sc);
+          const ctx = c.getContext('2d');
+          if (!ctx) {
+            reject(new Error('无法初始化 Canvas 绘图环境'));
+            return;
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          resolve(c);
+        } catch (e: any) {
+          reject(e);
+        }
+      };
+      img.onerror = () => {
+        reject(new Error('浏览器渲染卡片图片失败，请重试'));
+      };
+
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    } catch (err: any) {
+      reject(err);
+    }
+  });
+}
+
+export async function renderCardToCanvasAsync(cardEl: HTMLElement): Promise<HTMLCanvasElement> {
+  // Method 1: toCanvas via html-to-image (Retina 2x resolution, accurate layout & styling)
+  try {
+    const canvas = await toCanvas(cardEl, {
+      pixelRatio: 2,
+      backgroundColor: '#ffffff',
+      cacheBust: true,
+      skipFonts: true,
+      style: {
+        margin: '0',
+        transform: 'none',
+      },
+    });
+    if (canvas && canvas.width > 0 && canvas.height > 0) {
+      return canvas;
+    }
+  } catch (err) {
+    console.warn('html-to-image toCanvas failed, attempting toPng fallback:', err);
+  }
+
+  // Method 2: toPng fallback
+  try {
+    const dataUrl = await toPng(cardEl, {
+      pixelRatio: 2,
+      backgroundColor: '#ffffff',
+      cacheBust: true,
+      skipFonts: true,
+    });
+    if (dataUrl) {
+      const img = new Image();
+      await new Promise<void>((resolve, reject) => {
+        img.onload = () => resolve();
+        img.onerror = reject;
+        img.src = dataUrl;
+      });
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth || img.width;
+      c.height = img.naturalHeight || img.height;
+      const ctx = c.getContext('2d');
+      if (ctx) {
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, c.width, c.height);
+        ctx.drawImage(img, 0, 0);
+        return c;
+      }
+    }
+  } catch (err) {
+    console.warn('html-to-image toPng failed, attempting SVG foreignObject fallback:', err);
+  }
+
+  // Method 3: Safe SVG foreignObject fallback
+  return renderWithSvgForeignObject(cardEl);
+}
+
+export function renderCardToCanvas(
+  cardEl: HTMLElement,
+  cb: (canvas: HTMLCanvasElement | null, err?: Error) => void
+): void {
+  renderCardToCanvasAsync(cardEl)
+    .then((canvas) => cb(canvas))
+    .catch((err) => cb(null, err instanceof Error ? err : new Error(String(err || '未知渲染错误'))));
+}
+
+export function savePNG(canvas: HTMLCanvasElement, filename: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => {
+      if (!blob) {
+        resolve(false);
+        return;
+      }
+      const a = document.createElement('a');
+      const url = URL.createObjectURL(blob);
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => {
+        URL.revokeObjectURL(url);
+        a.remove();
+        resolve(true);
+      }, 4000);
+    }, 'image/png');
+  });
+}
+
+export async function copyCanvas(canvas: HTMLCanvasElement): Promise<{ ok: boolean; message: string }> {
+  return new Promise((resolve) => {
+    canvas.toBlob(async (blob) => {
+      if (!blob) {
+        resolve({ ok: false, message: '生成图片失败' });
+        return;
+      }
+
+      if (typeof navigator !== 'undefined' && navigator.clipboard && typeof window.ClipboardItem !== 'undefined') {
+        try {
+          const item = new ClipboardItem({ 'image/png': blob });
+          await navigator.clipboard.write([item]);
+          resolve({ ok: true, message: `图片已复制到剪贴板 (${canvas.width}×${canvas.height})` });
+          return;
+        } catch (e1: any) {
+          try {
+            // Safari Promise-based fallback
+            const item = new ClipboardItem({ 'image/png': Promise.resolve(blob) });
+            await navigator.clipboard.write([item]);
+            resolve({ ok: true, message: `图片已复制到剪贴板 (${canvas.width}×${canvas.height})` });
+            return;
+          } catch (e2: any) {
+            console.warn('Clipboard write error:', e1, e2);
+            resolve({
+              ok: false,
+              message: '剪贴板写入权限受限（如浏览器权限或嵌入环境限制），请直接使用「导出 PNG」保存图片',
+            });
+            return;
+          }
+        }
+      } else {
+        resolve({
+          ok: false,
+          message: '当前浏览器环境不支持直接复制图片，请使用「导出 PNG」保存',
+        });
+      }
+    }, 'image/png');
+  });
+}
+

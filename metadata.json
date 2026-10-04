@@ -1,0 +1,6 @@
+{
+  "name": "推文文案提取 · 智能识别分段翻译与高清导出",
+  "description": "支持推文HTML提取、图文地址与推文链接智能识别、自动分段翻译、中英对照排版及高清卡片图片导出。",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
