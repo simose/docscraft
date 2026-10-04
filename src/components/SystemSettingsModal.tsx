@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { TranslationConfig, TranslationEngine, CardTheme } from '../types';
 import { CARD_THEMES } from '../utils/themePresets';
-import { TARGET_LANGUAGES, detectSystemLanguage, getLanguageName, getPreviewCopy } from '../utils/languages';
+import { TARGET_LANGUAGES, detectSystemLanguage, getLanguageName, getDefaultPreviewTweet } from '../utils/languages';
 import { saveTranslationConfig } from '../utils/translationStorage';
 
 interface SystemSettingsModalProps {
@@ -80,6 +80,10 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
   const [testResult, setTestResult] = useState<{ ok: boolean; msg: string } | null>(null);
 
   if (!isOpen) return null;
+
+  // 与渲染预览、导出共用同一份默认卡片数据源；
+  // 设置内的「卡片视觉风格」预览跟随当前选择的翻译目标语言（targetLanguage）变化
+  const previewTweet = getDefaultPreviewTweet(targetLanguage);
 
   const handleToggleSection = (sec: 'theme' | 'language' | 'api') => {
     setExpandedSection(expandedSection === sec ? null : sec);
@@ -275,44 +279,8 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                             boxShadow: st.boxShadow,
                           }}
                         >
-                          <div className="flex items-center gap-2 mb-1.5">
-                            <div
-                              className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0"
-                              style={{
-                                background: st.avatarBg || 'linear-gradient(135deg, #ff8a4c, #e14b5a)',
-                              }}
-                            >
-                              X
-                            </div>
-                            <div className="min-w-0 flex-1 leading-tight">
-                              <div
-                                className="text-[10.5px] font-bold truncate"
-                                style={{ color: st.authorNameColor }}
-                              >
-                                Laser Market Desk
-                              </div>
-                            </div>
-                          </div>
-
                           <div className="text-[10.5px] leading-relaxed font-medium" style={{ color: st.unitZhColor || st.unitEnColor }}>
-                            {getPreviewCopy(targetLanguage)}
-                          </div>
-
-                          <div
-                            className="h-[1px] my-1.5"
-                            style={{ background: st.dividerColor }}
-                          />
-                          <div>
-                            <span
-                              className="text-[9px] font-bold px-1.5 py-0.2 rounded-full inline-block"
-                              style={{
-                                background: st.chipBg,
-                                color: st.chipColor,
-                                border: `1px solid ${st.chipBorder}`,
-                              }}
-                            >
-                              $NVDA
-                            </span>
+                            {previewTweet.units[0]?.en || ''}
                           </div>
                         </div>
                       </div>

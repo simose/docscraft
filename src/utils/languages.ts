@@ -1,3 +1,5 @@
+import { TweetItem } from '../types';
+
 export interface TargetLanguageOption {
   code: string;
   name: string;
@@ -112,4 +114,21 @@ export function getPreviewCopy(langCode: string): string {
     PREVIEW_COPY_BY_LANG[code.split('-')[0]] ||
     PREVIEW_COPY_BY_LANG['zh-CN']
   );
+}
+
+/**
+ * 统一的「默认/示例」预览卡片数据源。
+ * 设置中的「卡片视觉风格」预览、主界面渲染预览、以及导出图片三处共用同一份数据，
+ * 以保证默认文案完全一致；正文随目标语言变化（多语言）。
+ */
+export function getDefaultPreviewTweet(langCode: string): TweetItem {
+  const copy = getPreviewCopy(langCode);
+  // 默认/示例卡片不含任何预设的作者、标签等示例内容；
+  // 仅展示与系统语言对应的默认说明文案（见 PREVIEW_COPY_BY_LANG）。
+  return {
+    id: 'default-preview-card',
+    author: { name: '', handle: '', time: '' },
+    units: [{ id: 'u-preview-default', en: copy, zh: copy }],
+    tickers: [],
+  };
 }

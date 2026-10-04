@@ -162,7 +162,7 @@ export const TweetCard = forwardRef<HTMLDivElement, TweetCardProps>(
               );
             }
 
-            // Both mode (中英对照)
+            // Both mode (译文对照)
             if (!u.en && !u.zh) return null;
 
             // If both English and Chinese exist and are different, render bilingual layout

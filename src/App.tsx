@@ -18,16 +18,18 @@ import {
   Loader2,
 } from 'lucide-react';
 import { TweetItem, TweetUnit, RenderMode, RecognizeResult, TranslationConfig, CardTheme } from './types';
-import { BUILTIN_RAW_EXAMPLE, parseTweetHtmlInput, extractTickers, formatCleanTime } from './utils/parser';
+import { getBuiltinRawExample, parseTweetHtmlInput, extractTickers, formatCleanTime } from './utils/parser';
 import { renderCardToCanvas, savePNG, copyCanvas } from './utils/exporter';
 import { TweetCard } from './components/TweetCard';
 import { UrlRecognizeModal } from './components/UrlRecognizeModal';
 import { SystemSettingsModal } from './components/SystemSettingsModal';
 import { loadTranslationConfig, saveTranslationConfig } from './utils/translationStorage';
 import { CARD_THEMES } from './utils/themePresets';
-import { getLanguageName, getPreviewCopy } from './utils/languages';
+import { getLanguageName, getDefaultPreviewTweet, detectSystemLanguage } from './utils/languages';
 
 export default function App() {
+  const builtinExample = getBuiltinRawExample(detectSystemLanguage().code);
+
   // Input HTML state (empty by default, no example content)
   const [srcHtml, setSrcHtml] = useState<string>('');
 
@@ -159,12 +161,12 @@ export default function App() {
 
   // Load built-in example (Twitter HTML)
   const handleLoadBuiltin = () => {
-    setSrcHtml(BUILTIN_RAW_EXAMPLE);
+    setSrcHtml(builtinExample);
     setName('Laser Market Desk');
     setHandle('@LaserAnalyst');
     setTime('2026年9月');
     setShowHead(true);
-    const res = parseTweetHtmlInput(BUILTIN_RAW_EXAMPLE);
+    const res = parseTweetHtmlInput(builtinExample);
     if (res.ok && res.tweets.length > 0) {
       const items: TweetItem[] = res.tweets.map((unitList, idx) => ({
         id: `tw-${idx}-${Date.now()}`,
@@ -175,7 +177,7 @@ export default function App() {
         },
         units: unitList,
         tickers: extractTickers(unitList),
-        rawSource: BUILTIN_RAW_EXAMPLE,
+        rawSource: builtinExample,
       }));
       setTweets(items);
       showToast('已载入推文 HTML 示例');
@@ -245,24 +247,7 @@ export default function App() {
     }
   };
 
-  const currentPreviewCopy = getPreviewCopy(translationConfig.targetLanguage || 'zh-CN');
-
-  const defaultPreviewTweet: TweetItem = {
-    id: 'default-preview-card',
-    author: {
-      name: name || '推文直出',
-      handle: handle || '@TweetCard',
-      time: formatCleanTime(time) || '2026年',
-    },
-    units: [
-      {
-        id: 'u-preview-default',
-        en: currentPreviewCopy,
-        zh: currentPreviewCopy,
-      },
-    ],
-    tickers: ['$MARKDOWN'],
-  };
+  const defaultPreviewTweet = getDefaultPreviewTweet(detectSystemLanguage().code);
 
   const activeCards = tweets.length > 0 ? tweets : [defaultPreviewTweet];
 
@@ -396,9 +381,10 @@ export default function App() {
     });
   };
 
-  // Auto extract on initial mount
+  // Auto extract on initial mount：预填系统语言对应的默认说明文案（渲染卡片 + 写入输入框）
   useEffect(() => {
-    handleExtractFromTextarea(BUILTIN_RAW_EXAMPLE);
+    setSrcHtml(builtinExample);
+    handleExtractFromTextarea(builtinExample);
   }, []);
 
   // Update tweet author when fields change
@@ -553,7 +539,7 @@ export default function App() {
           {/* Controls row: Mode & Header Toggle */}
           <div className="flex items-center justify-between flex-wrap gap-2.5 pt-1">
             <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-              <span className="text-xs font-medium text-[#6b7686] shrink-0">语言模式</span>
+              <span className="text-xs font-medium text-[#6b7686] shrink-0">文案样式</span>
               <div className="inline-flex bg-[#eef1f5] rounded-xl p-1 gap-1 text-xs w-full sm:w-auto">
                 <button
                   type="button"
@@ -562,7 +548,7 @@ export default function App() {
                     mode === 'both' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
                   }`}
                 >
-                  中英对照
+                  译文对照
                 </button>
                 <button
                   type="button"
