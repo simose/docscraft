@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import {
   Sparkles,
   Copy,
@@ -17,7 +17,7 @@ import {
   Globe,
   Loader2,
 } from 'lucide-react';
-import { TweetItem, TweetUnit, RenderMode, RecognizeResult, TranslationConfig, CardTheme } from './types';
+import { TweetItem, TweetUnit, RenderMode, RecognizeResult, TranslationConfig, CardTheme, AppStyle } from './types';
 import { getBuiltinRawExample, parseTweetHtmlInput, extractTickers, formatCleanTime } from './utils/parser';
 import { renderCardToCanvas, savePNG, copyCanvas } from './utils/exporter';
 import { TweetCard } from './components/TweetCard';
@@ -26,6 +26,9 @@ import { SystemSettingsModal } from './components/SystemSettingsModal';
 import { loadTranslationConfig, saveTranslationConfig } from './utils/translationStorage';
 import { CARD_THEMES } from './utils/themePresets';
 import { getLanguageName, getDefaultPreviewTweet, detectSystemLanguage } from './utils/languages';
+
+/** 系统风格默认色卡（必有颜色，无「无色」项）；须与 index.css :root 的 --app-accent 一致 */
+const DEFAULT_APP_ACCENT = '#6366f1';
 
 export default function App() {
   const builtinExample = getBuiltinRawExample(detectSystemLanguage().code);
@@ -38,7 +41,7 @@ export default function App() {
   const [cardTheme, setCardTheme] = useState<CardTheme>(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('tweet_card_theme_v1');
-      if (saved && ['classic', 'dark', 'paper', 'terminal', 'indigo'].includes(saved)) {
+      if (saved && ['classic', 'dark', 'paper', 'indigo'].includes(saved)) {
         return saved as CardTheme;
       }
     }
@@ -53,6 +56,45 @@ export default function App() {
     setCardTheme(newTheme);
     try {
       localStorage.setItem('tweet_card_theme_v1', newTheme);
+    } catch (e) {}
+  };
+
+  // ===== 系统风格（应用级 UI 风格）=====
+  // 默认柔和拟物（三种风格中排第一）
+  const [appStyle, setAppStyle] = useState<AppStyle>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('app_style_v1');
+      if (saved === 'glassmorphism' || saved === 'neumorphism' || saved === 'bento') return saved;
+    }
+    return 'neumorphism';
+  });
+  const [appAccent, setAppAccent] = useState<string>(() => {
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('app_accent_v1');
+      if (saved) return saved;
+    }
+    return DEFAULT_APP_ACCENT;
+  });
+
+  // 同步到 <html>：data-app-style 驱动全局 CSS，--app-accent 驱动整套风格配色
+  useLayoutEffect(() => {
+    const rootEl = document.documentElement;
+    rootEl.dataset.appStyle =
+      appStyle === 'neumorphism' ? 'neu' : appStyle === 'bento' ? 'bento' : 'glass';
+    rootEl.style.setProperty('--app-accent', appAccent);
+  }, [appStyle, appAccent]);
+
+  const handleUpdateAppStyle = (next: AppStyle) => {
+    setAppStyle(next);
+    try {
+      localStorage.setItem('app_style_v1', next);
+    } catch (e) {}
+  };
+
+  const handleUpdateAppAccent = (next: string) => {
+    setAppAccent(next);
+    try {
+      localStorage.setItem('app_accent_v1', next);
     } catch (e) {}
   };
 
@@ -419,14 +461,14 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-[#eef1f5] text-[#1a1a1a]">
+    <div className="min-h-screen bg-[#eef1f5] text-[#1a1a1a] app-root">
       {/* Top Sticky Header */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#e3e8ee] px-3.5 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between shadow-2xs">
+      <header className="app-panel sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#e3e8ee] px-3.5 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between shadow-2xs">
         <div className="flex items-center gap-2.5">
           <div className="w-7 h-7 rounded-lg bg-linear-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black text-sm shadow-sm shrink-0">
             文
           </div>
-          <h1 className="text-sm sm:text-base font-bold text-gray-900 tracking-tight">图文直出/双语翻译</h1>
+          <h1 className="text-sm sm:text-base font-bold text-gray-900 tracking-tight">图文直出</h1>
         </div>
 
         {/* Header Right Actions */}
@@ -435,7 +477,7 @@ export default function App() {
           <button
             type="button"
             onClick={() => setIsSettingsOpen(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-[0.98] text-gray-800 text-xs font-semibold transition-all cursor-pointer min-h-[36px] border border-gray-200 shadow-2xs"
+            className="app-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-[0.98] text-gray-800 text-xs font-semibold transition-all cursor-pointer min-h-[36px] border border-gray-200 shadow-2xs"
             title="系统设置（卡片视觉风格预设、翻译目标语言、翻译引擎与 API 配置）"
           >
             <Settings className="w-3.5 h-3.5 text-gray-600" />
@@ -493,7 +535,7 @@ export default function App() {
                 type="button"
                 disabled={isExtractingUrl}
                 onClick={() => handleExtractFromTextarea()}
-                className="flex-1 sm:flex-initial px-4 py-2.5 sm:py-2 rounded-xl sm:rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-60 text-white text-xs font-semibold transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[36px]"
+                className="app-btn-primary flex-1 sm:flex-initial px-4 py-2.5 sm:py-2 rounded-xl sm:rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-60 text-white text-xs font-semibold transition-all shadow-xs cursor-pointer flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[36px]"
               >
                 {isExtractingUrl ? (
                   <>
@@ -511,7 +553,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleClear}
-                className="px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-lg bg-gray-100 hover:bg-gray-200 active:scale-[0.98] text-gray-600 text-xs font-medium transition-all cursor-pointer min-h-[42px] sm:min-h-[36px]"
+                className="app-btn px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-lg bg-gray-100 hover:bg-gray-200 active:scale-[0.98] text-gray-600 text-xs font-medium transition-all cursor-pointer min-h-[42px] sm:min-h-[36px]"
               >
                 清空
               </button>
@@ -540,10 +582,11 @@ export default function App() {
           <div className="flex items-center justify-between flex-wrap gap-2.5 pt-1">
             <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
               <span className="text-xs font-medium text-[#6b7686] shrink-0">文案样式</span>
-              <div className="inline-flex bg-[#eef1f5] rounded-xl p-1 gap-1 text-xs w-full sm:w-auto">
+              <div className="app-segmented inline-flex bg-[#eef1f5] rounded-xl p-1 gap-1 text-xs w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={() => setMode('both')}
+                  aria-pressed={mode === 'both'}
                   className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all cursor-pointer text-center ${
                     mode === 'both' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
                   }`}
@@ -553,6 +596,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setMode('en')}
+                  aria-pressed={mode === 'en'}
                   className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all cursor-pointer text-center ${
                     mode === 'en' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
                   }`}
@@ -562,6 +606,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setMode('zh')}
+                  aria-pressed={mode === 'zh'}
                   className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all cursor-pointer text-center ${
                     mode === 'zh' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
                   }`}
@@ -587,7 +632,7 @@ export default function App() {
           {showHead && (
             <div className="pt-2 border-t border-dashed border-[#e3e8ee] space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                <div className="flex items-center gap-2 bg-[#fbfcfe] px-3 py-1 rounded-xl border border-[#e3e8ee]">
+                <div className="app-inset flex items-center gap-2 bg-[#fbfcfe] px-3 py-1 rounded-xl border border-[#e3e8ee]">
                   <span className="text-[#8a94a3] text-[11px] shrink-0">昵称</span>
                   <input
                     type="text"
@@ -598,7 +643,7 @@ export default function App() {
                   />
                 </div>
 
-                <div className="flex items-center gap-2 bg-[#fbfcfe] px-3 py-1 rounded-xl border border-[#e3e8ee]">
+                <div className="app-inset flex items-center gap-2 bg-[#fbfcfe] px-3 py-1 rounded-xl border border-[#e3e8ee]">
                   <span className="text-[#8a94a3] text-[11px] shrink-0">账号</span>
                   <input
                     type="text"
@@ -609,7 +654,7 @@ export default function App() {
                   />
                 </div>
 
-                <div className="flex items-center gap-2 bg-[#fbfcfe] px-3 py-1 rounded-xl border border-[#e3e8ee]">
+                <div className="app-inset flex items-center gap-2 bg-[#fbfcfe] px-3 py-1 rounded-xl border border-[#e3e8ee]">
                   <span className="text-[#8a94a3] text-[11px] shrink-0">时间</span>
                   <input
                     type="text"
@@ -751,7 +796,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => handleCopyText(idx)}
-                      className="py-2.5 sm:py-1.5 px-3 rounded-xl sm:rounded-lg bg-gray-100 hover:bg-gray-200 active:scale-[0.98] text-gray-700 text-xs font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[36px]"
+                      className="app-btn py-2.5 sm:py-1.5 px-3 rounded-xl sm:rounded-lg bg-gray-100 hover:bg-gray-200 active:scale-[0.98] text-gray-700 text-xs font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[36px]"
                       title="复制纯文本内容"
                     >
                       <FileText className="w-3.5 h-3.5" />
@@ -761,7 +806,7 @@ export default function App() {
                       type="button"
                       onClick={() => handleCopyImage(idx)}
                       disabled={copyingIndex === idx || exportingIndex === idx}
-                      className="py-2.5 sm:py-1.5 px-3 rounded-xl sm:rounded-lg bg-[#eef2ff] hover:bg-[#e2e9ff] active:scale-[0.98] disabled:opacity-50 text-blue-600 text-xs font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[36px]"
+                      className="app-btn py-2.5 sm:py-1.5 px-3 rounded-xl sm:rounded-lg bg-[#eef2ff] hover:bg-[#e2e9ff] active:scale-[0.98] disabled:opacity-50 text-blue-600 text-xs font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[36px]"
                     >
                       {copyingIndex === idx ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -774,7 +819,7 @@ export default function App() {
                       type="button"
                       onClick={() => handleExportPNG(idx)}
                       disabled={copyingIndex === idx || exportingIndex === idx}
-                      className="py-2.5 sm:py-1.5 px-3 rounded-xl sm:rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-50 text-white text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs min-h-[42px] sm:min-h-[36px]"
+                      className="app-btn-primary py-2.5 sm:py-1.5 px-3 rounded-xl sm:rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-[0.98] disabled:opacity-50 text-white text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-xs min-h-[42px] sm:min-h-[36px]"
                     >
                       {exportingIndex === idx ? (
                         <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -808,6 +853,10 @@ export default function App() {
         onUpdateConfig={handleUpdateTranslationConfig}
         currentTheme={cardTheme}
         onUpdateTheme={handleUpdateTheme}
+        appStyle={appStyle}
+        onUpdateAppStyle={handleUpdateAppStyle}
+        appAccent={appAccent}
+        onUpdateAppAccent={handleUpdateAppAccent}
       />
     </div>
   );

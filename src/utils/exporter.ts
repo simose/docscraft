@@ -1,19 +1,24 @@
 import { toCanvas, toPng } from 'html-to-image';
+import { CARD_THEMES } from './themePresets';
 
 const XHTMLNS = 'http://www.w3.org/1999/xhtml';
 
-const SAFE_CARD_CSS = `
+function buildCardCss(themeId: string): string {
+  const def = (CARD_THEMES as Record<string, any>)[themeId] || CARD_THEMES.classic;
+  const st = def.styles;
+  return `
 /* <![CDATA[ */
 * { margin:0; padding:0; box-sizing:border-box; }
 .xcard {
   width: 100%;
   max-width: 560px;
-  background: #ffffff;
-  border: 1px solid #dde3ea;
+  background: ${st.background};
+  border: ${st.border};
   border-radius: 18px;
   padding: 22px 24px 20px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-  color: #0f1419;
+  font-family: ${st.fontFamily};
+  color: ${st.color};
+  box-shadow: ${st.boxShadow};
   box-sizing: border-box;
 }
 .xcard .xh {
@@ -27,7 +32,7 @@ const SAFE_CARD_CSS = `
   height: 42px;
   border-radius: 50%;
   flex: 0 0 42px;
-  background: linear-gradient(135deg, #ff8a4c, #e14b5a);
+  background: ${st.avatarBg || 'linear-gradient(135deg, #ff8a4c, #e14b5a)'};
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -39,22 +44,23 @@ const SAFE_CARD_CSS = `
   font-size: 14.5px;
   font-weight: 700;
   line-height: 1.3;
+  color: ${st.authorNameColor};
 }
 .xcard .xs {
   font-size: 12.5px;
-  color: #5b6770;
+  color: ${st.authorHandleColor};
   margin-top: 1px;
 }
 .xcard .xt {
   font-size: 11.5px;
-  color: #88929e;
+  color: ${st.timeColor};
   margin-left: auto;
   white-space: nowrap;
 }
 .xcard .unit {
   font-size: 15px;
   line-height: 1.75;
-  color: #0f1419;
+  color: ${st.unitEnColor};
   word-break: break-word;
 }
 .xcard .unit + .unit {
@@ -65,9 +71,9 @@ const SAFE_CARD_CSS = `
 }
 .xcard .zh {
   margin-top: 5px;
-  font-size: 13.6px;
+  font-size: 14.5px;
   line-height: 1.8;
-  color: #55626f;
+  color: ${st.unitZhColor};
 }
 .xcard .tk {
   color: #1d9bf0;
@@ -76,7 +82,7 @@ const SAFE_CARD_CSS = `
 }
 .xcard .divider {
   height: 1px;
-  background: #eff2f6;
+  background: ${st.dividerColor};
   margin: 16px 0 10px;
 }
 .xcard .chips {
@@ -88,16 +94,16 @@ const SAFE_CARD_CSS = `
 .xcard .chip {
   font-size: 12px;
   font-weight: 600;
-  color: #1d9bf0;
-  background: #eaf6ff;
-  border: 1px solid #d5edff;
+  color: ${st.chipColor};
+  background: ${st.chipBg};
+  border: 1px solid ${st.chipBorder};
   border-radius: 20px;
   padding: 2px 10px;
 }
 .xcard .markdown-content { width: 100%; }
-.xcard .markdown-content p { margin: 0; line-height: inherit; }
+.xcard .markdown-content p { margin: 0; line-height: inherit; color: ${st.unitEnColor}; }
 .xcard .markdown-content p + p { margin-top: 6px; }
-.xcard .markdown-content h1, .xcard .markdown-content h2, .xcard .markdown-content h3, .xcard .markdown-content h4 { color: #0f1419; font-weight: 750; line-height: 1.35; margin: 8px 0 4px; }
+.xcard .markdown-content h1, .xcard .markdown-content h2, .xcard .markdown-content h3, .xcard .markdown-content h4 { color: ${st.unitEnColor}; font-weight: 750; line-height: 1.35; margin: 8px 0 4px; }
 .xcard .markdown-content h1 { font-size: 18px; }
 .xcard .markdown-content h2 { font-size: 16.5px; }
 .xcard .markdown-content h3 { font-size: 15px; }
@@ -105,21 +111,22 @@ const SAFE_CARD_CSS = `
 .xcard .markdown-content strong { font-weight: 700; color: inherit; }
 .xcard .markdown-content em { font-style: italic; }
 .xcard .markdown-content del { text-decoration: line-through; opacity: 0.75; }
-.xcard .markdown-content code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.88em; background: #f1f4f8; color: #d63384; padding: 1.5px 5.5px; border-radius: 4px; border: 1px solid #e1e7ee; }
-.xcard .markdown-content pre { margin: 8px 0; padding: 10px 12px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
-.xcard .markdown-content pre code { background: transparent; padding: 0; border: none; color: #1e293b; font-size: inherit; }
-.xcard .markdown-content blockquote { margin: 8px 0; padding: 6px 12px; border-left: 3.5px solid #1d9bf0; background: #f0f7ff; border-radius: 0 8px 8px 0; color: #334155; font-style: normal; }
+.xcard .markdown-content code { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.88em; background: rgba(127, 127, 127, 0.16); color: inherit; padding: 1.5px 5.5px; border-radius: 4px; border: 1px solid rgba(127, 127, 127, 0.18); }
+.xcard .markdown-content pre { margin: 8px 0; padding: 10px 12px; background: rgba(127, 127, 127, 0.12); border: 1px solid rgba(127, 127, 127, 0.2); border-radius: 8px; overflow-x: auto; font-size: 12.5px; line-height: 1.5; }
+.xcard .markdown-content pre code { background: transparent; padding: 0; border: none; color: inherit; font-size: inherit; }
+.xcard .markdown-content blockquote { margin: 8px 0; padding: 6px 12px; border-left: 3.5px solid #1d9bf0; background: rgba(29, 155, 240, 0.1); border-radius: 0 8px 8px 0; color: ${st.unitZhColor}; font-style: normal; }
 .xcard .markdown-content ul { list-style-type: disc; margin: 6px 0; padding-left: 20px; }
 .xcard .markdown-content ol { list-style-type: decimal; margin: 6px 0; padding-left: 20px; }
 .xcard .markdown-content li { margin: 3px 0; line-height: 1.6; }
 .xcard .markdown-content li > p { display: inline; }
 .xcard .markdown-content a { color: #1d9bf0; text-decoration: underline; text-underline-offset: 2px; }
-.xcard .markdown-content hr { border: none; border-top: 1px solid #eff2f6; margin: 12px 0; }
+.xcard .markdown-content hr { border: none; border-top: 1px solid ${st.dividerColor}; margin: 12px 0; }
 .xcard .markdown-content table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 13px; }
-.xcard .markdown-content th, .xcard .markdown-content td { border: 1px solid #e2e8f0; padding: 5px 8px; text-align: left; }
-.xcard .markdown-content th { background: #f8fafc; font-weight: 600; }
+.xcard .markdown-content th, .xcard .markdown-content td { border: 1px solid ${st.dividerColor}; padding: 5px 8px; text-align: left; }
+.xcard .markdown-content th { background: rgba(127, 127, 127, 0.12); font-weight: 600; }
 /* ]]> */
 `;
+}
 
 function serializeXHTML(node: Node): string {
   try {
@@ -145,6 +152,8 @@ function renderWithSvgForeignObject(cardEl: HTMLElement): Promise<HTMLCanvasElem
   return new Promise((resolve, reject) => {
     try {
       const W = Math.max(320, cardEl.offsetWidth || 560);
+      const themeMatch = (cardEl.className || '').match(/xcard-theme-([a-z]+)/i);
+      const themeId = themeMatch ? themeMatch[1] : 'classic';
       const host = document.createElement('div');
       host.style.cssText = `position:fixed;left:-20000px;top:0;width:${W}px;background:#ffffff;z-index:-5;visibility:hidden;`;
 
@@ -160,7 +169,7 @@ function renderWithSvgForeignObject(cardEl: HTMLElement): Promise<HTMLCanvasElem
         <foreignObject x="0" y="0" width="100%" height="100%">
           <div xmlns="${XHTMLNS}" style="width:${W}px;box-sizing:border-box;">
             <style>
-              ${SAFE_CARD_CSS}
+              ${buildCardCss(themeId)}
             </style>
             ${xml}
           </div>

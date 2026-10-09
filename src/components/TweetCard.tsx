@@ -186,7 +186,7 @@ export const TweetCard = forwardRef<HTMLDivElement, TweetCardProps>(
                     className="zh"
                     style={{
                       marginTop: '7px',
-                      fontSize: '13.8px',
+                      fontSize: '14.5px',
                       lineHeight: 1.8,
                       color: st.unitZhColor,
                     }}

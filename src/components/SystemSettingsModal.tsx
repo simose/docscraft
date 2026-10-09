@@ -15,7 +15,7 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-import { TranslationConfig, TranslationEngine, CardTheme } from '../types';
+import { TranslationConfig, TranslationEngine, CardTheme, AppStyle } from '../types';
 import { CARD_THEMES } from '../utils/themePresets';
 import { TARGET_LANGUAGES, detectSystemLanguage, getLanguageName, getDefaultPreviewTweet } from '../utils/languages';
 import { saveTranslationConfig } from '../utils/translationStorage';
@@ -27,7 +27,46 @@ interface SystemSettingsModalProps {
   onUpdateConfig: (newConfig: TranslationConfig) => void;
   currentTheme: CardTheme;
   onUpdateTheme: (newTheme: CardTheme) => void;
+  appStyle: AppStyle;
+  onUpdateAppStyle: (next: AppStyle) => void;
+  /** 色卡主色：必有颜色（无「无色」项），用于改写整套风格的配色 */
+  appAccent: string;
+  onUpdateAppAccent: (next: string) => void;
 }
+
+const APP_STYLE_OPTIONS: { id: AppStyle; name: string; nameEn: string; desc: string }[] = [
+  {
+    id: 'neumorphism',
+    name: '柔和拟物',
+    nameEn: 'Neumorphism',
+    desc: '单色表面 · 双向柔光 · 内凹输入（默认）',
+  },
+  {
+    id: 'glassmorphism',
+    name: '玻璃拟态',
+    nameEn: 'Glassmorphism',
+    desc: '钛色底 · 高通透玻璃 · 磨砂高斯模糊',
+  },
+  {
+    id: 'bento',
+    name: '便当盒布局',
+    nameEn: 'Bento Layout',
+    desc: '白色圆角瓷砖 · 柔和弥散阴影 · 清爽卡片栅格',
+  },
+];
+
+const APP_ACCENT_PRESETS: string[] = [
+  '#6366f1',
+  '#0ea5e9',
+  '#06b6d4',
+  '#10b981',
+  '#f59e0b',
+  '#f97316',
+  '#ef4444',
+  '#ec4899',
+  '#8b5cf6',
+  '#14b8a6',
+];
 
 export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
   isOpen,
@@ -36,6 +75,10 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
   onUpdateConfig,
   currentTheme,
   onUpdateTheme,
+  appStyle,
+  onUpdateAppStyle,
+  appAccent,
+  onUpdateAppAccent,
 }) => {
   // Theme state
   const [selectedTheme, setSelectedTheme] = useState<CardTheme>(currentTheme);
@@ -56,7 +99,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
   const [geminiKey, setGeminiKey] = useState(config.customSettings.gemini.apiKey);
 
   // Accordion state: default null (all closed)
-  const [expandedSection, setExpandedSection] = useState<'theme' | 'language' | 'api' | null>(null);
+  const [expandedSection, setExpandedSection] = useState<'appstyle' | 'theme' | 'language' | 'api' | null>(null);
 
   // Reset to all closed whenever modal opens
   useEffect(() => {
@@ -85,7 +128,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
   // 设置内的「卡片视觉风格」预览跟随当前选择的翻译目标语言（targetLanguage）变化
   const previewTweet = getDefaultPreviewTweet(targetLanguage);
 
-  const handleToggleSection = (sec: 'theme' | 'language' | 'api') => {
+  const handleToggleSection = (sec: 'appstyle' | 'theme' | 'language' | 'api') => {
     setExpandedSection(expandedSection === sec ? null : sec);
   };
 
@@ -119,7 +162,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
     setTesting(true);
     setTestResult(null);
     try {
-      const sample = "Today's computing demand for $NVDA is accelerating.";
+      const sample = "Tlife is like a boat.";
       const res = await fetch('/api/translate-text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -170,9 +213,9 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/50 backdrop-blur-xs animate-in fade-in duration-150">
-      <div className="bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
+      <div className="app-panel bg-white rounded-2xl shadow-2xl border border-gray-200 w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
         {/* Header (No verbose description) */}
-        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-[#fbfcfe]">
+        <div className="app-strip flex items-center justify-between px-5 py-4 border-b border-gray-100 bg-[#fbfcfe]">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
               <Settings className="w-4 h-4" />
@@ -190,8 +233,140 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
 
         {/* Modal Scrollable Body: 3 Independent Collapsible Rows */}
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-5 space-y-3 text-xs text-gray-700">
+          {/* 栏目 ⓪: 系统风格（应用级 UI 风格，选择即时生效） */}
+          <div className="app-row border border-gray-200 rounded-2xl overflow-hidden bg-white shadow-2xs transition-all">
+            <button
+              type="button"
+              onClick={() => handleToggleSection('appstyle')}
+              className="w-full px-4 py-3.5 flex items-center justify-between bg-[#fbfcfe] hover:bg-gray-50/80 transition-colors cursor-pointer text-left select-none"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center">
+                  <Sparkles className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="font-bold text-gray-900 text-xs">系统风格</div>
+                  <div className="text-[11px] text-gray-500 mt-0.5">
+                    {appStyle === 'neumorphism'
+                      ? '柔和拟物 Neumorphism'
+                      : appStyle === 'bento'
+                        ? '便当盒布局 Bento Layout'
+                        : '玻璃拟态 Glassmorphism'}
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                {expandedSection === 'appstyle' ? (
+                  <ChevronUp className="w-4 h-4 text-gray-400" />
+                ) : (
+                  <ChevronDown className="w-4 h-4 text-gray-400" />
+                )}
+              </div>
+            </button>
+
+            {/* Section 0 Expanded Content */}
+            {expandedSection === 'appstyle' && (
+              <div className="p-3.5 sm:p-4 border-t border-gray-100 space-y-4 bg-white animate-in fade-in duration-100">
+                {/* 风格选项 */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {APP_STYLE_OPTIONS.map((opt) => {
+                    const isSelected = appStyle === opt.id;
+                    const previewBg =
+                      opt.id === 'glassmorphism'
+                        ? 'linear-gradient(135deg, rgba(255,255,255,0.9), rgba(214,216,219,0.75))'
+                        : opt.id === 'bento'
+                          ? 'linear-gradient(135deg, #ffffff, #eef1f5)'
+                          : '#e3e8f3';
+                    const previewShadow =
+                      opt.id === 'glassmorphism'
+                        ? '0 6px 18px rgba(31,41,55,0.16)'
+                        : opt.id === 'bento'
+                          ? '0 8px 20px rgba(31,41,55,0.14)'
+                          : '6px 6px 12px rgba(163,177,198,0.55), -6px -6px 12px rgba(255,255,255,0.95)';
+
+                    return (
+                      <div
+                        key={opt.id}
+                        onClick={() => onUpdateAppStyle(opt.id)}
+                        className={`rounded-2xl border-2 p-3 transition-all cursor-pointer flex flex-col justify-between gap-2.5 text-left relative active:scale-[0.99] ${
+                          isSelected
+                            ? 'border-blue-600 bg-blue-50/40 shadow-xs ring-2 ring-blue-100'
+                            : 'border-gray-200 hover:border-gray-300 bg-white'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="w-6 h-6 rounded-lg border border-black/10 shrink-0"
+                              style={{ background: previewBg, boxShadow: previewShadow }}
+                            />
+                            <div>
+                              <div className="font-bold text-gray-900 text-xs">{opt.name}</div>
+                              <div className="text-[10px] text-gray-400 font-mono">{opt.nameEn}</div>
+                            </div>
+                          </div>
+                          {isSelected && (
+                            <span className="text-[10px] font-bold text-blue-600 flex items-center gap-0.5">
+                              <Check className="w-3 h-3" /> 当前
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-[11px] text-gray-500 leading-relaxed">{opt.desc}</div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* 色卡：改写整套风格的主色（非仅按钮） */}
+                <div className="pt-3 border-t border-gray-100">
+                  <div className="flex items-center justify-between mb-2">
+                    <label className="text-xs font-bold text-gray-800">色卡（风格主色）</label>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {APP_ACCENT_PRESETS.map((c) => {
+                      const isSel = appAccent.toLowerCase() === c.toLowerCase();
+                      return (
+                        <button
+                          key={c}
+                          type="button"
+                          title={c}
+                          onClick={() => onUpdateAppAccent(c)}
+                          className={`w-7 h-7 rounded-full transition-all cursor-pointer ${
+                            isSel ? 'ring-2 ring-offset-2 ring-gray-500 scale-110' : 'hover:scale-110'
+                          }`}
+                          style={{ background: c, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.12)' }}
+                        />
+                      );
+                    })}
+                    {/* 自定义色卡：原生取色器（未选中的自定义色不展示色值） */}
+                    <label
+                      className="relative flex items-center gap-1.5 h-7 pl-1 pr-2 rounded-full border border-dashed border-gray-300 hover:border-gray-400 transition-colors cursor-pointer"
+                      title="自定义颜色"
+                    >
+                      <span
+                        className="w-5 h-5 rounded-full shrink-0"
+                        style={{
+                          background:
+                            'conic-gradient(from 0deg, #f87171, #fbbf24, #34d399, #60a5fa, #a78bfa, #f87171)',
+                          boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.12)',
+                        }}
+                      />
+                      <span className="text-[11px] text-gray-600">自定义</span>
+                      <input
+                        type="color"
+                        value={appAccent}
+                        onChange={(e) => onUpdateAppAccent(e.target.value)}
+                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                      />
+                    </label>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+
           {/* 栏目 ①: 卡片视觉风格 */}
-          <div className="border border-gray-200 rounded-2xl overflow-hidden bg-white shadow-2xs transition-all">
+          <div className="app-row border border-gray-200 rounded-2xl overflow-hidden bg-white shadow-2xs transition-all">
             <button
               type="button"
               onClick={() => handleToggleSection('theme')}
@@ -292,7 +467,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
           </div>
 
           {/* 栏目 ②: 母语与目标语言 */}
-          <div className="border border-gray-200 rounded-2xl overflow-hidden bg-white shadow-2xs transition-all">
+          <div className="app-row border border-gray-200 rounded-2xl overflow-hidden bg-white shadow-2xs transition-all">
             <button
               type="button"
               onClick={() => handleToggleSection('language')}
@@ -384,7 +559,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
           </div>
 
           {/* 栏目 ③: 翻译引擎与 API */}
-          <div className="border border-gray-200 rounded-2xl overflow-hidden bg-white shadow-2xs transition-all">
+          <div className="app-row border border-gray-200 rounded-2xl overflow-hidden bg-white shadow-2xs transition-all">
             <button
               type="button"
               onClick={() => handleToggleSection('api')}
@@ -586,18 +761,18 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
         </div>
 
         {/* Footer Actions (Only Cancel and Save) */}
-        <div className="px-5 py-3.5 border-t border-gray-200 bg-[#fbfcfe] flex items-center justify-end gap-2.5">
+        <div className="app-strip px-5 py-3.5 border-t border-gray-200 bg-[#fbfcfe] flex items-center justify-end gap-2.5">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100 text-xs font-medium transition-colors cursor-pointer"
+            className="app-btn px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100 text-xs font-medium transition-colors cursor-pointer"
           >
             取消
           </button>
           <button
             type="button"
             onClick={handleSave}
-            className="px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
+            className="app-btn-primary px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
           >
             保存
           </button>

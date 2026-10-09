@@ -22,7 +22,10 @@ export interface TweetItem {
 
 export type RenderMode = 'both' | 'en' | 'zh';
 
-export type CardTheme = 'classic' | 'dark' | 'paper' | 'terminal' | 'indigo';
+export type CardTheme = 'classic' | 'dark' | 'paper' | 'indigo';
+
+/** 应用级系统风格：玻璃拟态（默认）/ 柔和拟物 / 便当盒布局 */
+export type AppStyle = 'glassmorphism' | 'neumorphism' | 'bento';
 
 export type TranslationEngine = 'google' | 'openai' | 'deepl' | 'gemini';
 

@@ -78,7 +78,7 @@ body {
 
 .xcard .zh {
   margin-top: 5px;
-  font-size: 13.6px;
+  font-size: 14.5px;
   line-height: 1.8;
   color: #55626f;
 }
@@ -130,7 +130,6 @@ body {
 .xcard .markdown-content h2,
 .xcard .markdown-content h3,
 .xcard .markdown-content h4 {
-  color: #0f1419;
   font-weight: 750;
   line-height: 1.35;
   margin: 8px 0 4px;
@@ -158,18 +157,18 @@ body {
 .xcard .markdown-content code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.88em;
-  background: #f1f4f8;
-  color: #d63384;
+  background: rgba(127, 127, 127, 0.16);
+  color: inherit;
   padding: 1.5px 5.5px;
   border-radius: 4px;
-  border: 1px solid #e1e7ee;
+  border: 1px solid rgba(127, 127, 127, 0.18);
 }
 
 .xcard .markdown-content pre {
   margin: 8px 0;
   padding: 10px 12px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
+  background: rgba(127, 127, 127, 0.12);
+  border: 1px solid rgba(127, 127, 127, 0.2);
   border-radius: 8px;
   overflow-x: auto;
   font-size: 12.5px;
@@ -180,7 +179,7 @@ body {
   background: transparent;
   padding: 0;
   border: none;
-  color: #1e293b;
+  color: inherit;
   font-size: inherit;
 }
 
@@ -188,9 +187,8 @@ body {
   margin: 8px 0;
   padding: 6px 12px;
   border-left: 3.5px solid #1d9bf0;
-  background: #f0f7ff;
+  background: rgba(29, 155, 240, 0.1);
   border-radius: 0 8px 8px 0;
-  color: #334155;
   font-style: normal;
 }
 
@@ -223,7 +221,7 @@ body {
 
 .xcard .markdown-content hr {
   border: none;
-  border-top: 1px solid #eff2f6;
+  border-top: 1px solid rgba(127, 127, 127, 0.25);
   margin: 12px 0;
 }
 
@@ -236,13 +234,13 @@ body {
 
 .xcard .markdown-content th,
 .xcard .markdown-content td {
-  border: 1px solid #e2e8f0;
+  border: 1px solid rgba(127, 127, 127, 0.25);
   padding: 5px 8px;
   text-align: left;
 }
 
 .xcard .markdown-content th {
-  background: #f8fafc;
+  background: rgba(127, 127, 127, 0.12);
   font-weight: 600;
 }
 
@@ -275,6 +273,454 @@ body {
   .xcard .zh {
     font-size: 13px !important;
     line-height: 1.75 !important;
+  }
+}
+
+/* ============================================================
+   全局系统风格（系统设置 → 系统风格）
+   由 html[data-app-style='glass' | 'neu'] 驱动；
+   --app-accent 由设置中的「色卡」注入，默认无色（中性石墨）。
+   说明：以下规则均为非 layered 样式，优先级高于 Tailwind 工具类。
+   ============================================================ */
+:root {
+  /* 色卡主色（必有颜色，无「无色」项）；由设置写入 html style 覆盖 */
+  --app-accent: #6366f1;
+
+  /* 由主色派生的染色层：用于给「整套风格」上色（面板/表面/瓷砖/阴影），
+     而不是只染按钮。three levels: 强 / 中 / 弱 */
+  --app-accent-16: color-mix(in srgb, var(--app-accent) 16%, transparent);
+  --app-accent-10: color-mix(in srgb, var(--app-accent) 10%, transparent);
+  --app-accent-05: color-mix(in srgb, var(--app-accent) 5%, transparent);
+  --app-accent-edge: color-mix(in srgb, var(--app-accent) 14%, rgba(255, 255, 255, 0.8));
+  --app-accent-halo: color-mix(in srgb, var(--app-accent) 20%, transparent);
+  --app-accent-light: color-mix(in srgb, var(--app-accent) 55%, white);
+  --app-accent-dark: color-mix(in srgb, var(--app-accent) 72%, black);
+}
+
+html[data-app-style='neu'] {
+  /* 拟物表面 = 由色卡派生的单色：色卡改变的是「整套表面色」，而非仅按钮 */
+  --app-surface: color-mix(in srgb, var(--app-accent) 12%, #edeff4);
+  --app-shadow-dark: color-mix(in srgb, var(--app-accent) 18%, rgba(163, 177, 198, 0.55));
+  --app-shadow-light: rgba(255, 255, 255, 0.95);
+}
+
+/* 透明化根容器，让背景由 body 提供 */
+html[data-app-style='glass'] .app-root,
+html:not([data-app-style]) .app-root {
+  background: transparent;
+}
+
+/* ---------------- 玻璃拟态（默认 · 金属亮银背景） ---------------- */
+/* 背景：抛光亮银金属材质 —— 银白金属渐变 + 顶部镜面高光 + 斜向反光带 + 竖向拉丝纹理；
+   极淡色卡光晕让玻璃层与色卡保持呼应（不参与强烈染色）。 */
+html[data-app-style='glass'] body,
+html:not([data-app-style]) body {
+  /* 金属亮银材质：银白金属渐变（带明暗金属带）+ 顶部镜面高光 + 斜向反光 + 竖向拉丝；
+     透明玻璃面板浮在亮银底上，磨砂层次清晰可辨。 */
+  background:
+    radial-gradient(120% 80% at 82% 6%, color-mix(in srgb, var(--app-accent) 9%, transparent), transparent 52%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.10) 14%, transparent 26%),
+    linear-gradient(-20deg, transparent 34%, rgba(255, 255, 255, 0.28) 50%, transparent 66%),
+    repeating-linear-gradient(90deg, rgba(120, 126, 138, 0.08) 0px, rgba(120, 126, 138, 0.08) 1px, transparent 1px, transparent 3px),
+    radial-gradient(58% 48% at 16% 90%, rgba(120, 126, 138, 0.22), transparent 60%),
+    radial-gradient(50% 42% at 88% 12%, rgba(255, 255, 255, 0.7), transparent 60%),
+    linear-gradient(160deg, #fbfcfd 0%, #d2d6dc 38%, #aeb4bd 62%, #e9ebee 100%);
+  background-attachment: fixed;
+}
+
+/* 顶部栏：玻璃拟态 / 便当盒 下保持矩形（无圆角） */
+html[data-app-style='glass'] header.app-panel,
+html[data-app-style='bento'] header.app-panel {
+  border-radius: 0;
+}
+
+/* 透明化根容器；浅色玻璃下使用深色文字 */
+html[data-app-style='glass'] .app-root,
+html:not([data-app-style]) .app-root {
+  background: transparent;
+  color: #1f2937;
+}
+
+html[data-app-style='glass'] .app-root :is(h1, h2, h3, h4),
+html:not([data-app-style]) .app-root :is(h1, h2, h3, h4) {
+  color: #111827;
+}
+
+html[data-app-style='glass'] .app-root :is(.text-gray-900, .text-gray-800, .text-gray-700),
+html:not([data-app-style]) .app-root :is(.text-gray-900, .text-gray-800, .text-gray-700) {
+  color: #1f2937;
+}
+
+html[data-app-style='glass'] .app-root :is(.text-gray-600, .text-\[\#1a1a1a\], .text-\[\#333\], .text-\[\#444\], .text-\[\#5a6572\], .text-\[\#6b7686\]),
+html:not([data-app-style]) .app-root :is(.text-gray-600, .text-\[\#1a1a1a\], .text-\[\#333\], .text-\[\#444\], .text-\[\#5a6572\], .text-\[\#6b7686\]) {
+  color: #4b5563;
+}
+
+html[data-app-style='glass'] .app-root .text-\[\#8a94a3\],
+html:not([data-app-style]) .app-root .text-\[\#8a94a3\] {
+  color: #8a94a3;
+}
+
+html[data-app-style='glass'] .app-root .bg-blue-100,
+html:not([data-app-style]) .app-root .bg-blue-100 {
+  background: rgba(59, 130, 246, 0.14);
+}
+
+html[data-app-style='glass'] .app-root .text-blue-700,
+html:not([data-app-style]) .app-root .text-blue-700 {
+  color: #1d4ed8;
+}
+
+html[data-app-style='glass'] .app-root ::placeholder,
+html:not([data-app-style]) .app-root ::placeholder {
+  color: rgba(107, 114, 128, 0.45);
+}
+
+/* 玻璃面板：通透玻璃 + 金属 accent 边缘（随色卡变化）+ 曲面高光 */
+html[data-app-style='glass'] .app-panel,
+html:not([data-app-style]) .app-panel,
+html[data-app-style='glass'] .app-root section,
+html:not([data-app-style]) .app-root section {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.16) 48%, rgba(255, 255, 255, 0.46) 100%),
+    linear-gradient(155deg, var(--app-accent-10), var(--app-accent-05));
+  -webkit-backdrop-filter: blur(30px) saturate(190%);
+  backdrop-filter: blur(30px) saturate(190%);
+  border: none;
+  border-radius: 22px;
+  box-shadow:
+    0 0 0 1.5px var(--app-accent),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75),
+    inset 1px 0 2px rgba(255, 255, 255, 0.35),
+    inset -1px 0 2px rgba(0, 0, 0, 0.12),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.10),
+    0 18px 44px rgba(31, 41, 55, 0.16);
+}
+
+/* 玻璃输入框 */
+html[data-app-style='glass'] .app-root textarea,
+html:not([data-app-style]) .app-root textarea,
+html[data-app-style='glass'] .app-root input[type='text'],
+html:not([data-app-style]) .app-root input[type='text'],
+html[data-app-style='glass'] .app-root input[type='password'],
+html:not([data-app-style]) .app-root input[type='password'],
+html[data-app-style='glass'] .app-root select,
+html:not([data-app-style]) .app-root select {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.26)),
+    linear-gradient(180deg, var(--app-accent-05), transparent);
+  border: 1px solid var(--app-accent-16);
+  box-shadow: inset 0 1px 2px rgba(31, 41, 55, 0.05);
+  color: #1f2937;
+}
+
+html[data-app-style='glass'] .app-root textarea:focus,
+html:not([data-app-style]) .app-root textarea:focus,
+html[data-app-style='glass'] .app-root input[type='text']:focus,
+html:not([data-app-style]) .app-root input[type='text']:focus,
+html[data-app-style='glass'] .app-root input[type='password']:focus,
+html:not([data-app-style]) .app-root input[type='password']:focus {
+  border-color: color-mix(in srgb, var(--app-accent) 55%, white);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.42)),
+    linear-gradient(180deg, var(--app-accent-05), transparent);
+  box-shadow: 0 0 0 3px var(--app-accent-10), inset 0 1px 2px rgba(31, 41, 55, 0.05);
+}
+
+/* 玻璃内嵌小输入组（作者信息等） */
+html[data-app-style='glass'] .app-inset,
+html:not([data-app-style]) .app-inset {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.48), rgba(255, 255, 255, 0.24)),
+    linear-gradient(180deg, var(--app-accent-05), transparent);
+  border: 1px solid var(--app-accent-16);
+}
+
+/* 玻璃按钮 */
+html[data-app-style='glass'] .app-btn,
+html:not([data-app-style]) .app-btn {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.26)),
+    linear-gradient(180deg, var(--app-accent-10), var(--app-accent-05));
+  border: 1px solid var(--app-accent-16);
+  -webkit-backdrop-filter: blur(14px) saturate(170%);
+  backdrop-filter: blur(14px) saturate(170%);
+  box-shadow: 0 6px 18px rgba(31, 41, 55, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.72), inset 0 0 0 1px var(--app-accent-10);
+  color: #374151;
+}
+
+html[data-app-style='glass'] .app-btn:hover,
+html:not([data-app-style]) .app-btn:hover {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.4)),
+    linear-gradient(180deg, var(--app-accent-16), var(--app-accent-05));
+}
+
+html[data-app-style='glass'] .app-btn-primary,
+html:not([data-app-style]) .app-btn-primary {
+  background: linear-gradient(135deg, var(--app-accent-light), var(--app-accent) 52%, var(--app-accent-dark));
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  color: #ffffff;
+  box-shadow: 0 8px 22px var(--app-accent-halo), inset 0 1px 0 rgba(255, 255, 255, 0.5), inset 0 -1px 2px rgba(0, 0, 0, 0.18);
+}
+
+html[data-app-style='glass'] .app-btn-primary:hover {
+  filter: brightness(1.07);
+}
+
+/* 分段控件 */
+html[data-app-style='glass'] .app-segmented,
+html:not([data-app-style]) .app-segmented {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0.2)),
+    linear-gradient(180deg, var(--app-accent-05), transparent);
+  border: 1px solid var(--app-accent-16);
+  box-shadow: inset 0 1px 2px rgba(31, 41, 55, 0.05);
+}
+
+html[data-app-style='glass'] .app-segmented button[aria-pressed='true'],
+html:not([data-app-style]) .app-segmented button[aria-pressed='true'] {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.72));
+  box-shadow: 0 2px 8px rgba(31, 41, 55, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  color: color-mix(in srgb, var(--app-accent) 82%, black);
+  font-weight: 700;
+}
+
+/* 设置弹窗内部行 */
+html[data-app-style='glass'] .app-row,
+html:not([data-app-style]) .app-row {
+  background:
+    linear-gradient(155deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.22)),
+    linear-gradient(155deg, var(--app-accent-10), var(--app-accent-05));
+  border: 1px solid var(--app-accent-16);
+  box-shadow: 0 4px 18px rgba(31, 41, 55, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.65), inset 0 0 0 1px var(--app-accent-10);
+}
+
+html[data-app-style='glass'] .app-row > button,
+html:not([data-app-style]) .app-row > button {
+  background: transparent;
+}
+
+html[data-app-style='glass'] .app-row > div:last-child,
+html:not([data-app-style]) .app-row > div:last-child {
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* 弹窗头部/底部条 */
+html[data-app-style='glass'] .app-strip,
+html:not([data-app-style]) .app-strip {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.44), rgba(255, 255, 255, 0.18)),
+    linear-gradient(180deg, var(--app-accent-05), transparent);
+}
+
+/* 复选框跟随色卡 */
+html .app-root input[type='checkbox'] {
+  accent-color: var(--app-accent);
+}
+
+/* ---------------- 柔和拟物（Neumorphism） ---------------- */
+html[data-app-style='neu'] body {
+  background: var(--app-surface);
+}
+
+html[data-app-style='neu'] .app-root {
+  background: transparent;
+}
+
+/* 拟物面板：与背景同色 + 双向柔光阴影 */
+html[data-app-style='neu'] .app-panel,
+html[data-app-style='neu'] .app-root section {
+  background: var(--app-surface);
+  border: none;
+  box-shadow: 10px 10px 24px var(--app-shadow-dark), -10px -10px 24px var(--app-shadow-light);
+}
+
+/* 拟物输入框：内凹 */
+html[data-app-style='neu'] .app-root textarea,
+html[data-app-style='neu'] .app-root input[type='text'],
+html[data-app-style='neu'] .app-root input[type='password'],
+html[data-app-style='neu'] .app-root select {
+  background: var(--app-surface);
+  border: none;
+  box-shadow: inset 4px 4px 9px var(--app-shadow-dark), inset -4px -4px 9px var(--app-shadow-light);
+}
+
+html[data-app-style='neu'] .app-inset {
+  background: var(--app-surface);
+  border: none;
+  box-shadow: inset 3px 3px 7px var(--app-shadow-dark), inset -3px -3px 7px var(--app-shadow-light);
+}
+
+/* 拟物按钮：凸起；按下变内凹 */
+html[data-app-style='neu'] .app-btn {
+  background: var(--app-surface);
+  border: none;
+  box-shadow: 5px 5px 11px var(--app-shadow-dark), -5px -5px 11px var(--app-shadow-light);
+}
+
+html[data-app-style='neu'] .app-btn:hover {
+  background: var(--app-surface);
+  filter: brightness(1.02);
+}
+
+html[data-app-style='neu'] .app-btn:active {
+  box-shadow: inset 4px 4px 8px var(--app-shadow-dark), inset -4px -4px 8px var(--app-shadow-light);
+}
+
+/* 主按钮：色卡色凸起（参考图中蓝色播放键的质感） */
+html[data-app-style='neu'] .app-btn-primary {
+  background: linear-gradient(145deg, color-mix(in srgb, var(--app-accent) 70%, white), color-mix(in srgb, var(--app-accent) 84%, black));
+  color: #ffffff;
+  border: none;
+  box-shadow: 5px 5px 12px var(--app-shadow-dark), -5px -5px 12px var(--app-shadow-light);
+}
+
+html[data-app-style='neu'] .app-btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+html[data-app-style='neu'] .app-segmented {
+  background: var(--app-surface);
+  border: none;
+  box-shadow: inset 3px 3px 7px var(--app-shadow-dark), inset -3px -3px 7px var(--app-shadow-light);
+}
+
+html[data-app-style='neu'] .app-segmented button[aria-pressed='true'] {
+  background: var(--app-surface);
+  box-shadow: 3px 3px 7px var(--app-shadow-dark), -3px -3px 7px var(--app-shadow-light);
+  color: color-mix(in srgb, var(--app-accent) 82%, black);
+  font-weight: 700;
+}
+
+html[data-app-style='neu'] .app-row {
+  background: transparent;
+  border: none;
+  box-shadow: inset 3px 3px 8px rgba(163, 177, 198, 0.4), inset -3px -3px 8px rgba(255, 255, 255, 0.85);
+}
+
+html[data-app-style='neu'] .app-row > button {
+  background: transparent;
+}
+
+html[data-app-style='neu'] .app-row > div:last-child {
+  background: transparent;
+}
+
+html[data-app-style='neu'] .app-strip {
+  background: transparent;
+}
+
+/* ---------------- 便当盒（Bento Layout） ---------------- */
+html[data-app-style='bento'] body {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--app-accent) 5%, #f4f5f8) 0%,
+    color-mix(in srgb, var(--app-accent) 4%, #e9ebf0) 100%
+  );
+  background-attachment: fixed;
+}
+
+html[data-app-style='bento'] .app-root {
+  background: transparent;
+}
+
+/* 便当卡片：白色圆角瓷砖（染上极淡色卡）+ 柔和弥散阴影 */
+html[data-app-style='bento'] .app-panel,
+html[data-app-style='bento'] .app-root section {
+  background: linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--app-accent) 7%, #ffffff));
+  border: none;
+  border-radius: 22px;
+  box-shadow: 0 12px 32px rgba(31, 41, 55, 0.09), 0 2px 8px rgba(31, 41, 55, 0.04);
+}
+
+/* 便当输入：浅灰瓷砖，聚焦时白色 + 强调描边 */
+html[data-app-style='bento'] .app-root textarea,
+html[data-app-style='bento'] .app-root input[type='text'],
+html[data-app-style='bento'] .app-root input[type='password'],
+html[data-app-style='bento'] .app-root select {
+  background: color-mix(in srgb, var(--app-accent) 6%, #f2f4f7);
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+
+html[data-app-style='bento'] .app-root textarea:focus,
+html[data-app-style='bento'] .app-root input[type='text']:focus,
+html[data-app-style='bento'] .app-root input[type='password']:focus {
+  background: #ffffff;
+  border-color: color-mix(in srgb, var(--app-accent) 55%, white);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--app-accent) 14%, transparent);
+}
+
+html[data-app-style='bento'] .app-inset {
+  background: color-mix(in srgb, var(--app-accent) 6%, #f2f4f7);
+  border: none;
+  box-shadow: none;
+}
+
+/* 便当按钮：白瓷砖；主按钮为强调色瓷砖 */
+html[data-app-style='bento'] .app-btn {
+  background: linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--app-accent) 6%, #ffffff));
+  border: none;
+  box-shadow: 0 6px 16px rgba(31, 41, 55, 0.08), 0 1px 3px rgba(31, 41, 55, 0.06);
+}
+
+html[data-app-style='bento'] .app-btn:hover {
+  background: linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--app-accent) 10%, #ffffff));
+  transform: translateY(-1px);
+  box-shadow: 0 10px 22px rgba(31, 41, 55, 0.12), 0 2px 5px rgba(31, 41, 55, 0.06);
+}
+
+html[data-app-style='bento'] .app-btn-primary {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--app-accent) 82%, white), var(--app-accent));
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--app-accent) 32%, transparent);
+}
+
+html[data-app-style='bento'] .app-btn-primary:hover {
+  filter: brightness(1.05);
+  transform: translateY(-1px);
+}
+
+html[data-app-style='bento'] .app-segmented {
+  background: color-mix(in srgb, var(--app-accent) 8%, #eef0f4);
+  border: none;
+  box-shadow: none;
+}
+
+html[data-app-style='bento'] .app-segmented button[aria-pressed='true'] {
+  background: #ffffff;
+  box-shadow: 0 3px 10px rgba(31, 41, 55, 0.12), 0 0 0 1px var(--app-accent-16);
+  color: color-mix(in srgb, var(--app-accent) 82%, black);
+  font-weight: 700;
+}
+
+html[data-app-style='bento'] .app-row {
+  background: linear-gradient(180deg, #ffffff, color-mix(in srgb, var(--app-accent) 6%, #ffffff));
+  border: none;
+  border-radius: 18px;
+  box-shadow: 0 8px 22px rgba(31, 41, 55, 0.07);
+}
+
+html[data-app-style='bento'] .app-row > button {
+  background: transparent;
+}
+
+html[data-app-style='bento'] .app-row > div:last-child {
+  background: transparent;
+}
+
+html[data-app-style='bento'] .app-strip {
+  background: transparent;
+}
+
+/* 尊重减少动态偏好 */
+@media (prefers-reduced-motion: reduce) {
+  html[data-app-style] .app-root *,
+  html:not([data-app-style]) .app-root * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
   }
 }
 

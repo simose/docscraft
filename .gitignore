@@ -6,3 +6,9 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# 本地一键启动脚本（不随仓库提交）
+/start-local.bat
+
+# 项目本地工作数据（不随仓库提交）
+.workbuddy/
