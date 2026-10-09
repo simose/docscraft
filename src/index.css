@@ -310,21 +310,21 @@ html:not([data-app-style]) .app-root {
   background: transparent;
 }
 
-/* ---------------- 玻璃拟态（默认 · 金属亮银背景） ---------------- */
-/* 背景：抛光亮银金属材质 —— 银白金属渐变 + 顶部镜面高光 + 斜向反光带 + 竖向拉丝纹理；
+/* ---------------- 玻璃拟态（默认 · 冰川蓝背景） ---------------- */
+/* 背景：冰川蓝冰面材质 —— 冰蓝渐变（带明暗冰层带）+ 顶部镜面高光 + 斜向反光 + 竖向冰晶纹理；
    极淡色卡光晕让玻璃层与色卡保持呼应（不参与强烈染色）。 */
 html[data-app-style='glass'] body,
 html:not([data-app-style]) body {
-  /* 金属亮银材质：银白金属渐变（带明暗金属带）+ 顶部镜面高光 + 斜向反光 + 竖向拉丝；
-     透明玻璃面板浮在亮银底上，磨砂层次清晰可辨。 */
+  /* 蓝白材质：亮蓝白渐变（以白为主、淡蓝点缀）+ 顶部镜面高光 + 斜向反光 + 竖向冰晶纹理；
+     透明玻璃面板浮在蓝白底上，磨砂层次清晰可辨。 */
   background:
-    radial-gradient(120% 80% at 82% 6%, color-mix(in srgb, var(--app-accent) 9%, transparent), transparent 52%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.10) 14%, transparent 26%),
-    linear-gradient(-20deg, transparent 34%, rgba(255, 255, 255, 0.28) 50%, transparent 66%),
-    repeating-linear-gradient(90deg, rgba(120, 126, 138, 0.08) 0px, rgba(120, 126, 138, 0.08) 1px, transparent 1px, transparent 3px),
-    radial-gradient(58% 48% at 16% 90%, rgba(120, 126, 138, 0.22), transparent 60%),
-    radial-gradient(50% 42% at 88% 12%, rgba(255, 255, 255, 0.7), transparent 60%),
-    linear-gradient(160deg, #fbfcfd 0%, #d2d6dc 38%, #aeb4bd 62%, #e9ebee 100%);
+    radial-gradient(120% 80% at 82% 6%, color-mix(in srgb, var(--app-accent) 7%, transparent), transparent 52%),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.2) 14%, transparent 26%),
+    linear-gradient(-20deg, transparent 34%, rgba(255, 255, 255, 0.4) 50%, transparent 66%),
+    repeating-linear-gradient(90deg, rgba(99, 156, 196, 0.05) 0px, rgba(99, 156, 196, 0.05) 1px, transparent 1px, transparent 3px),
+    radial-gradient(58% 48% at 16% 90%, rgba(120, 178, 214, 0.2), transparent 60%),
+    radial-gradient(50% 42% at 88% 12%, rgba(255, 255, 255, 0.85), transparent 60%),
+    linear-gradient(160deg, #fbfdff 0%, #eaf4fb 40%, #d6ebf7 64%, #f6fbff 100%);
   background-attachment: fixed;
 }
 

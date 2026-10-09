@@ -12,3 +12,6 @@ coverage/
 
 # 项目本地工作数据（不随仓库提交）
 .workbuddy/
+
+# 浏览器自动化测试产物（不随仓库提交）
+.playwright-mcp/

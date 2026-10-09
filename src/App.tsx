@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Sparkles,
   Copy,
@@ -31,6 +32,7 @@ import { getLanguageName, getDefaultPreviewTweet, detectSystemLanguage } from '.
 const DEFAULT_APP_ACCENT = '#6366f1';
 
 export default function App() {
+  const { t } = useTranslation();
   const builtinExample = getBuiltinRawExample(detectSystemLanguage().code);
 
   // Input HTML state (empty by default, no example content)
@@ -468,7 +470,7 @@ export default function App() {
           <div className="w-7 h-7 rounded-lg bg-linear-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black text-sm shadow-sm shrink-0">
             文
           </div>
-          <h1 className="text-sm sm:text-base font-bold text-gray-900 tracking-tight">图文直出</h1>
+          <h1 className="text-sm sm:text-base font-bold text-gray-900 tracking-tight">{t('header.title')}</h1>
         </div>
 
         {/* Header Right Actions */}
@@ -478,10 +480,10 @@ export default function App() {
             type="button"
             onClick={() => setIsSettingsOpen(true)}
             className="app-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 active:scale-[0.98] text-gray-800 text-xs font-semibold transition-all cursor-pointer min-h-[36px] border border-gray-200 shadow-2xs"
-            title="系统设置（卡片视觉风格预设、翻译目标语言、翻译引擎与 API 配置）"
+            title={t('header.systemSettingsDesc')}
           >
             <Settings className="w-3.5 h-3.5 text-gray-600" />
-            <span>系统设置</span>
+            <span>{t('header.systemSettings')}</span>
           </button>
         </div>
       </header>
@@ -513,18 +515,18 @@ export default function App() {
               <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">
                 1
               </span>
-              <h2 className="text-sm font-bold text-gray-900">原始内容与图文地址</h2>
+              <h2 className="text-sm font-bold text-gray-900">{t('input.title')}</h2>
             </div>
-            <span className="text-[11px] sm:text-xs text-[#8a94a3] hidden sm:inline">
-              支持粘贴 HTML 源码或 Markdown 格式文本，输入图文地址自动识别与翻译
-            </span>
+              <span className="text-[11px] sm:text-xs text-[#8a94a3] hidden sm:inline">
+                {t('input.hint')}
+              </span>
           </div>
 
           <textarea
             value={srcHtml}
             onChange={(e) => setSrcHtml(e.target.value)}
             spellCheck={false}
-            placeholder="在此输入图文网址（X/Twitter、Reddit等）、推文 HTML 源码或 Markdown 文本，点击「提取并渲染」即可一键识别与翻译…"
+            placeholder={t('input.placeholder')}
             className="w-full min-h-[120px] sm:min-h-[140px] p-3 sm:p-3.5 border border-[#e3e8ee] rounded-xl text-sm sm:text-xs font-mono leading-relaxed bg-[#fbfcfe] text-[#333] focus:outline-none focus:border-blue-500 focus:bg-white resize-y transition-colors"
           />
 
@@ -540,12 +542,12 @@ export default function App() {
                 {isExtractingUrl ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    <span>自动识别翻译中...</span>
+                    <span>{t('input.recognizing')}</span>
                   </>
                 ) : (
                   <>
                     <BookOpen className="w-3.5 h-3.5" />
-                    <span>提取并渲染</span>
+                    <span>{t('input.extract')}</span>
                   </>
                 )}
               </button>
@@ -555,7 +557,7 @@ export default function App() {
                 onClick={handleClear}
                 className="app-btn px-3.5 py-2.5 sm:py-2 rounded-xl sm:rounded-lg bg-gray-100 hover:bg-gray-200 active:scale-[0.98] text-gray-600 text-xs font-medium transition-all cursor-pointer min-h-[42px] sm:min-h-[36px]"
               >
-                清空
+                {t('input.clear')}
               </button>
             </div>
 
@@ -574,14 +576,14 @@ export default function App() {
               <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">
                 2
               </span>
-              <h2 className="text-sm font-bold text-gray-900">推文渲染与翻译</h2>
+              <h2 className="text-sm font-bold text-gray-900">{t('render.title')}</h2>
             </div>
           </div>
 
           {/* Controls row: Mode & Header Toggle */}
           <div className="flex items-center justify-between flex-wrap gap-2.5 pt-1">
             <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-              <span className="text-xs font-medium text-[#6b7686] shrink-0">文案样式</span>
+              <span className="text-xs font-medium text-[#6b7686] shrink-0">{t('render.modeLabel')}</span>
               <div className="app-segmented inline-flex bg-[#eef1f5] rounded-xl p-1 gap-1 text-xs w-full sm:w-auto">
                 <button
                   type="button"
@@ -598,21 +600,21 @@ export default function App() {
                   onClick={() => setMode('en')}
                   aria-pressed={mode === 'en'}
                   className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all cursor-pointer text-center ${
-                    mode === 'en' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
-                  }`}
-                >
-                  仅原文
-                </button>
+                      mode === 'en' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
+                    }`}
+                  >
+                    {t('render.modeEn')}
+                  </button>
                 <button
                   type="button"
                   onClick={() => setMode('zh')}
                   aria-pressed={mode === 'zh'}
                   className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all cursor-pointer text-center ${
-                    mode === 'zh' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
-                  }`}
-                >
-                  仅译文
-                </button>
+                      mode === 'zh' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
+                    }`}
+                  >
+                    {t('render.modeZh')}
+                  </button>
               </div>
             </div>
 
@@ -624,7 +626,7 @@ export default function App() {
                 onChange={(e) => setShowHead(e.target.checked)}
                 className="w-4 h-4 rounded text-blue-600 accent-blue-600 cursor-pointer"
               />
-              <span className="font-medium">显示推文头部信息(昵称/账号/时间)</span>
+              <span className="font-medium">{t('render.showHead')}</span>
             </label>
           </div>
 
@@ -633,7 +635,7 @@ export default function App() {
             <div className="pt-2 border-t border-dashed border-[#e3e8ee] space-y-2">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
                 <div className="app-inset flex items-center gap-2 bg-[#fbfcfe] px-3 py-1 rounded-xl border border-[#e3e8ee]">
-                  <span className="text-[#8a94a3] text-[11px] shrink-0">昵称</span>
+                  <span className="text-[#8a94a3] text-[11px] shrink-0">{t('render.authorNickname')}</span>
                   <input
                     type="text"
                     value={name}
@@ -644,7 +646,7 @@ export default function App() {
                 </div>
 
                 <div className="app-inset flex items-center gap-2 bg-[#fbfcfe] px-3 py-1 rounded-xl border border-[#e3e8ee]">
-                  <span className="text-[#8a94a3] text-[11px] shrink-0">账号</span>
+                  <span className="text-[#8a94a3] text-[11px] shrink-0">{t('render.authorHandle')}</span>
                   <input
                     type="text"
                     value={handle}
@@ -655,7 +657,7 @@ export default function App() {
                 </div>
 
                 <div className="app-inset flex items-center gap-2 bg-[#fbfcfe] px-3 py-1 rounded-xl border border-[#e3e8ee]">
-                  <span className="text-[#8a94a3] text-[11px] shrink-0">时间</span>
+                  <span className="text-[#8a94a3] text-[11px] shrink-0">{t('render.authorTime')}</span>
                   <input
                     type="text"
                     value={time}

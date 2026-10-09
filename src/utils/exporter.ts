@@ -3,6 +3,25 @@ import { CARD_THEMES } from './themePresets';
 
 const XHTMLNS = 'http://www.w3.org/1999/xhtml';
 
+/** 从卡片元素类名解析主题 id（如 xcard-theme-dark → 'dark'） */
+function getThemeIdFromEl(cardEl: HTMLElement): string {
+  const m = (cardEl.className || '').match(/xcard-theme-([a-z]+)/i);
+  return m ? m[1] : 'classic';
+}
+
+/**
+ * 取主题的画布衬底色（backing color）：
+ * 纯色背景直接用；渐变背景取第一个色值。深色暗夜 → #0f1419，避免导出白底白字。
+ */
+function getThemeBackingColor(themeId: string): string {
+  const def = (CARD_THEMES as Record<string, any>)[themeId] || CARD_THEMES.classic;
+  const bg: string = (def.styles && def.styles.background) || '#ffffff';
+  const trimmed = bg.trim();
+  if (/^#[0-9a-fA-F]{3,8}$/.test(trimmed) || /^rgb/i.test(trimmed)) return trimmed;
+  const firstColor = trimmed.match(/#[0-9a-fA-F]{3,8}/);
+  return firstColor ? firstColor[0] : '#ffffff';
+}
+
 function buildCardCss(themeId: string): string {
   const def = (CARD_THEMES as Record<string, any>)[themeId] || CARD_THEMES.classic;
   const st = def.styles;
@@ -152,12 +171,14 @@ function renderWithSvgForeignObject(cardEl: HTMLElement): Promise<HTMLCanvasElem
   return new Promise((resolve, reject) => {
     try {
       const W = Math.max(320, cardEl.offsetWidth || 560);
-      const themeMatch = (cardEl.className || '').match(/xcard-theme-([a-z]+)/i);
-      const themeId = themeMatch ? themeMatch[1] : 'classic';
+      const themeId = getThemeIdFromEl(cardEl);
+      const backing = getThemeBackingColor(themeId);
       const host = document.createElement('div');
-      host.style.cssText = `position:fixed;left:-20000px;top:0;width:${W}px;background:#ffffff;z-index:-5;visibility:hidden;`;
+      host.style.cssText = `position:fixed;left:-20000px;top:0;width:${W}px;background:${backing};z-index:-5;visibility:hidden;`;
 
       const clone = cardEl.cloneNode(true) as HTMLElement;
+      // 避免主题切换过渡动画被快照到中间态
+      clone.style.transition = 'none';
       host.appendChild(clone);
       document.body.appendChild(host);
 
@@ -167,7 +188,7 @@ function renderWithSvgForeignObject(cardEl: HTMLElement): Promise<HTMLCanvasElem
 
       const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
         <foreignObject x="0" y="0" width="100%" height="100%">
-          <div xmlns="${XHTMLNS}" style="width:${W}px;box-sizing:border-box;">
+          <div xmlns="${XHTMLNS}" style="width:${W}px;box-sizing:border-box;background:${backing};">
             <style>
               ${buildCardCss(themeId)}
             </style>
@@ -190,7 +211,7 @@ function renderWithSvgForeignObject(cardEl: HTMLElement): Promise<HTMLCanvasElem
             reject(new Error('无法初始化 Canvas 绘图环境'));
             return;
           }
-          ctx.fillStyle = '#ffffff';
+          ctx.fillStyle = backing;
           ctx.fillRect(0, 0, c.width, c.height);
           ctx.drawImage(img, 0, 0, c.width, c.height);
           resolve(c);
@@ -210,16 +231,21 @@ function renderWithSvgForeignObject(cardEl: HTMLElement): Promise<HTMLCanvasElem
 }
 
 export async function renderCardToCanvasAsync(cardEl: HTMLElement): Promise<HTMLCanvasElement> {
+  // 按卡片主题取衬底色：深色暗夜卡片导出底色同步为深色，避免白底白字
+  const themeId = getThemeIdFromEl(cardEl);
+  const backing = getThemeBackingColor(themeId);
+
   // Method 1: toCanvas via html-to-image (Retina 2x resolution, accurate layout & styling)
   try {
     const canvas = await toCanvas(cardEl, {
       pixelRatio: 2,
-      backgroundColor: '#ffffff',
+      backgroundColor: backing,
       cacheBust: true,
       skipFonts: true,
       style: {
         margin: '0',
         transform: 'none',
+        transition: 'none',
       },
     });
     if (canvas && canvas.width > 0 && canvas.height > 0) {
@@ -233,7 +259,7 @@ export async function renderCardToCanvasAsync(cardEl: HTMLElement): Promise<HTML
   try {
     const dataUrl = await toPng(cardEl, {
       pixelRatio: 2,
-      backgroundColor: '#ffffff',
+      backgroundColor: backing,
       cacheBust: true,
       skipFonts: true,
     });
@@ -249,7 +275,7 @@ export async function renderCardToCanvasAsync(cardEl: HTMLElement): Promise<HTML
       c.height = img.naturalHeight || img.height;
       const ctx = c.getContext('2d');
       if (ctx) {
-        ctx.fillStyle = '#ffffff';
+        ctx.fillStyle = backing;
         ctx.fillRect(0, 0, c.width, c.height);
         ctx.drawImage(img, 0, 0);
         return c;
