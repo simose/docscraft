@@ -5,7 +5,8 @@
     "save": "Speichern",
     "close": "Schließen",
     "default": "Standard",
-    "current": "Aktuell"
+    "current": "Aktuell",
+    "unknownError": "Unbekannter Fehler"
   },
   "header": {
     "title": "Docscraft",
@@ -85,7 +86,8 @@
   "error": {
     "emptyInput": "Bitte HTML-Quelle oder Tweet-Inhalt zum Parsen eingeben (Markdown unterstützt)",
     "htmlParse": "HTML-Parsing fehlgeschlagen: {{msg}}",
-    "noTweet": "Kein renderbarer Tweet-Text extrahiert, bitte Format prüfen"
+    "noTweet": "Kein renderbarer Tweet-Text extrahiert, bitte Format prüfen",
+    "extractedTweets": "{{count}} Beiträge extrahiert"
   },
   "exporter": {
     "canvasInit": "Canvas-Zeichnungsumgebung kann nicht initialisiert werden",
@@ -238,7 +240,13 @@
     "untranslatedHint": "Nicht übersetzt (oben rechts vervollständigen)",
     "translationPlaceholder": "Oben rechts auf „Übersetzung vervollständigen“ klicken oder Chinesisch manuell eingeben...",
     "defaultEngine": "Standardmäßig Google Übersetzer; andere APIs in den Einstellungen konfigurierbar (nur lokal)",
-    "currentModeNoTranslate": "Aktueller Modus: keine Übersetzung, Original extrahieren und direkt rendern"
+    "currentModeNoTranslate": "Aktueller Modus: keine Übersetzung, Original extrahieren und direkt rendern",
+    "modelSwitched": "Modell auf „{{model}}“ umgeschaltet",
+    "recognizeAndTranslate": "Beitragsinhalt erkennen und automatisch segmentiert übersetzen",
+    "recognizeOriginal": "Beitragsinhalt erkennen und Original direkt rendern",
+    "retranslatingLabel": "Erneutes Übersetzen...",
+    "retryFail": "Übersetzungswiederholung fehlgeschlagen: {{msg}}",
+    "networkError": "Netzwerkfehler"
   },
   "preset": {
     "preset1": "Beispiel 1: Laser-Optikmodul-Beitrag (mit $SIVE, $LITE)",

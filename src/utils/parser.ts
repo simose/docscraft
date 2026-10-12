@@ -1,5 +1,6 @@
 import { TweetUnit } from '../types';
 import { getPreviewCopy } from './languages';
+import i18n from '../i18n';
 
 export function getBuiltinRawExample(langCode: string = 'zh-CN'): string {
   // 预填 / 示例内容随系统语言变化，展示对应语言的默认说明文案
@@ -186,7 +187,7 @@ export function parseMarkdownInput(rawText: string): TweetUnit[][] {
 export function parseTweetHtmlInput(rawHtml: string): { ok: boolean; tweets: TweetUnit[][]; error?: string } {
   const raw = rawHtml.trim();
   if (!raw) {
-    return { ok: false, tweets: [], error: '请输入要解析的 HTML 源码或推文内容（支持 Markdown）' };
+    return { ok: false, tweets: [], error: i18n.t('error.emptyInput') };
   }
 
   // Check if input is Twitter/X HTML or Immersive Translate HTML container
@@ -207,7 +208,7 @@ export function parseTweetHtmlInput(rawHtml: string): { ok: boolean; tweets: Twe
   try {
     doc = new DOMParser().parseFromString(raw, 'text/html');
   } catch (err: any) {
-    return { ok: false, tweets: [], error: `HTML 解析失败: ${err.message}` };
+    return { ok: false, tweets: [], error: i18n.t('error.htmlParse', { msg: err.message }) };
   }
 
   // Look for tweet containers
@@ -238,7 +239,7 @@ export function parseTweetHtmlInput(rawHtml: string): { ok: boolean; tweets: Twe
   }
 
   if (result.length === 0) {
-    return { ok: false, tweets: [], error: '未提取到可渲染的推文文案，请检查格式' };
+    return { ok: false, tweets: [], error: i18n.t('error.noTweet') };
   }
 
   return { ok: true, tweets: result };

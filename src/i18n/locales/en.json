@@ -5,7 +5,8 @@
     "save": "Save",
     "close": "Close",
     "default": "Default",
-    "current": "Current"
+    "current": "Current",
+    "unknownError": "Unknown error"
   },
   "header": {
     "title": "Docscraft",
@@ -85,7 +86,8 @@
   "error": {
     "emptyInput": "Please enter HTML source or tweet content to parse (Markdown supported)",
     "htmlParse": "HTML parsing failed: {{msg}}",
-    "noTweet": "No renderable tweet text extracted, please check the format"
+    "noTweet": "No renderable tweet text extracted, please check the format",
+    "extractedTweets": "Successfully extracted {{count}} posts"
   },
   "exporter": {
     "canvasInit": "Unable to initialize the Canvas drawing environment",
@@ -238,7 +240,13 @@
     "untranslatedHint": "Untranslated (click fill at top-right)",
     "translationPlaceholder": "Click \"Fill translation\" at top-right or enter Chinese manually...",
     "defaultEngine": "Google Translate by default; configure other APIs in settings (local only)",
-    "currentModeNoTranslate": "Current mode: no translation, extract original and render directly"
+    "currentModeNoTranslate": "Current mode: no translation, extract original and render directly",
+    "modelSwitched": "Switched model to \"{{model}}\"",
+    "recognizeAndTranslate": "Recognize post content and auto-segment translate",
+    "recognizeOriginal": "Recognize post content and render original directly",
+    "retranslatingLabel": "Re-translating...",
+    "retryFail": "Retry translation failed: {{msg}}",
+    "networkError": "Network error"
   },
   "preset": {
     "preset1": "Example 1: Laser optical module post (with $SIVE, $LITE)",

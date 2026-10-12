@@ -133,7 +133,7 @@ export default function App() {
   const handleUpdateTranslationConfig = (cfg: TranslationConfig) => {
     setTranslationConfig(cfg);
     saveTranslationConfig(cfg);
-    showToast('翻译配置已更新 (已保存在本地浏览器)');
+    showToast(t('toast.configUpdated'));
   };
 
   const [isExtractingUrl, setIsExtractingUrl] = useState<boolean>(false);
@@ -146,7 +146,7 @@ export default function App() {
     // Check if the input is an HTTP URL (e.g. https://x.com/... or https://...)
     if (/^https?:\/\/\S+$/i.test(trimmed) || (trimmed.startsWith('http') && !trimmed.includes('<') && !trimmed.includes('\n'))) {
       setIsExtractingUrl(true);
-      showToast('检测到图文/推文地址，正在自动抓取并分段翻译...');
+      showToast(t('toast.urlDetected'));
       try {
         const res = await fetch('/api/recognize-and-translate', {
           method: 'POST',
@@ -161,13 +161,13 @@ export default function App() {
         });
         const json = await res.json();
         if (!res.ok || !json.success) {
-          throw new Error(json.error || '图文地址解析失败');
+          throw new Error(json.error || t('url.errorGeneric'));
         }
         handleApplyRecognizeResult(json.data, translationConfig.enableTranslation ? 'both' : 'en');
-        showToast('已成功识别推文内容并完成分段翻译！');
+        showToast(t('toast.recognizeSuccess'));
       } catch (err: any) {
-        setErrorMessage(err.message || '识别或翻译失败，请检查链接');
-        showToast(err.message || '识别失败', true);
+        setErrorMessage(err.message || t('toast.recognizeFail'));
+        showToast(err.message || t('toast.recognizeFail'), true);
       } finally {
         setIsExtractingUrl(false);
       }
@@ -182,7 +182,7 @@ export default function App() {
 
     const res = parseTweetHtmlInput(htmlContent);
     if (!res.ok || res.tweets.length === 0) {
-      setErrorMessage(res.error || '未提取到可渲染的推文文案');
+      setErrorMessage(res.error || t('error.noTweet'));
       setTweets([]);
       return;
     }
@@ -200,7 +200,7 @@ export default function App() {
     }));
 
     setTweets(items);
-    showToast(`成功提取 ${items.length} 条推文内容`);
+    showToast(t('toast.extractedTweets', { count: items.length }));
   };
 
   // Load built-in example (Twitter HTML)
@@ -224,7 +224,7 @@ export default function App() {
         rawSource: builtinExample,
       }));
       setTweets(items);
-      showToast('已载入推文 HTML 示例');
+      showToast(t('toast.loadedExample'));
     }
   };
 
@@ -236,7 +236,7 @@ export default function App() {
     setHandle('');
     setTime('');
     setShowHead(false);
-    setErrorMessage('请输入或粘贴推文 HTML 源码或 Markdown 格式文本，或输入图文地址识别');
+    setErrorMessage(t('toast.cleared'));
   };
 
   // Apply result from URL AI recognition
@@ -259,7 +259,7 @@ export default function App() {
     const newItem: TweetItem = {
       id: `rec-tweet-${Date.now()}`,
       author: {
-        name: result.author?.name || name || '推文作者',
+        name: result.author?.name || name || t('url.author'),
         handle: result.author?.handle || handle || '',
         time: formatCleanTime(result.author?.time || time || ''),
       },
@@ -285,9 +285,9 @@ export default function App() {
 
     const hasZh = units.some((u) => !!u.zh.trim());
     if (hasZh) {
-      showToast(`已成功识别并分段翻译，生成 ${units.length} 个中英段落！`);
+      showToast(t('toast.translatedUnits', { count: units.length }));
     } else {
-      showToast(`已成功识别提取推文原文，已生成 ${units.length} 个原文段落！`);
+      showToast(t('toast.extractedUnits', { count: units.length }));
     }
   };
 
@@ -299,19 +299,19 @@ export default function App() {
   const handleExportPNG = (index: number) => {
     const el = cardRefs.current[index];
     if (!el) {
-      showToast('未找到可导出的卡片DOM', true);
+      showToast(t('toast.noCardDomExport'), true);
       return;
     }
     setExportingIndex(index);
     renderCardToCanvas(el, async (canvas, err) => {
       setExportingIndex(null);
       if (!canvas || err) {
-        showToast('导出失败: ' + (err?.message || '未知错误'), true);
+        showToast(t('toast.exportFail', { msg: err?.message || t('common.unknownError') }), true);
         return;
       }
       const filename = activeCards.length > 1 ? `推文文案卡片_${index + 1}.png` : '推文文案卡片.png';
       await savePNG(canvas, filename);
-      showToast(`已成功导出 ${filename} (${canvas.width}×${canvas.height})`);
+      showToast(t('toast.exportSuccess', { filename, width: canvas.width, height: canvas.height }));
     });
   };
 
@@ -319,14 +319,14 @@ export default function App() {
   const handleCopyImage = (index: number) => {
     const el = cardRefs.current[index];
     if (!el) {
-      showToast('未找到可复制的卡片DOM', true);
+      showToast(t('toast.noCardDomCopy'), true);
       return;
     }
     setCopyingIndex(index);
     renderCardToCanvas(el, async (canvas, err) => {
       if (!canvas || err) {
         setCopyingIndex(null);
-        showToast('生成图片失败: ' + (err?.message || '未知错误'), true);
+        showToast(t('toast.genImageFail', { msg: err?.message || t('common.unknownError') }), true);
         return;
       }
       const res = await copyCanvas(canvas);
@@ -353,10 +353,10 @@ export default function App() {
     navigator.clipboard
       .writeText(lines)
       .then(() => {
-        showToast('推文文本已复制到剪贴板');
+        showToast(t('toast.copyTextSuccess'));
       })
       .catch(() => {
-        showToast('复制失败，请手动选择复制', true);
+        showToast(t('toast.copyTextFail'), true);
       });
   };
 
@@ -391,7 +391,7 @@ export default function App() {
     const text = tweet.units[unitIdx].en;
     if (!text.trim()) return;
 
-    showToast('正在翻译该段...');
+    showToast(t('toast.translatingSegment'));
     try {
       const res = await fetch('/api/translate-text', {
         method: 'POST',
@@ -406,12 +406,12 @@ export default function App() {
       const data = await res.json();
       if (res.ok && data.success && data.text) {
         handleUpdateUnit(tweetIdx, unitIdx, 'zh', data.text);
-        showToast('该段已翻译更新！');
+        showToast(t('toast.translatedSegment'));
       } else {
-        showToast(data.error || '翻译失败', true);
+        showToast(data.error || t('toast.translateFail'), true);
       }
     } catch (e: any) {
-      showToast('翻译请求失败: ' + e.message, true);
+      showToast(t('toast.translateRequestFail', { msg: e.message }), true);
     }
   };
 
@@ -451,14 +451,14 @@ export default function App() {
   const getEngineShortName = () => {
     switch (translationConfig.engine) {
       case 'openai':
-        return 'OpenAI 兼容 API';
+        return t('settings.apiOpenai');
       case 'deepl':
-        return 'DeepL API';
+        return t('settings.apiDeepl');
       case 'gemini':
-        return 'Gemini API';
+        return t('settings.apiGemini');
       case 'google':
       default:
-        return '谷歌翻译 (默认)';
+        return t('settings.apiGoogle');
     }
   };
 
@@ -593,7 +593,7 @@ export default function App() {
                     mode === 'both' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
                   }`}
                 >
-                  译文对照
+                  {t('render.modeBoth')}
                 </button>
                 <button
                   type="button"
@@ -677,7 +677,7 @@ export default function App() {
                     className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 cursor-pointer py-1"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
-                    <span>{showEditor ? '收起段落文案编辑器' : '微调分段文案'}</span>
+                    <span>{showEditor ? t('render.editorToggleClose') : t('render.editorToggleOpen')}</span>
                     {showEditor ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                   </button>
                 </div>
@@ -689,13 +689,13 @@ export default function App() {
           {showEditor && tweets.length > 0 && (
             <div className="p-3 sm:p-4 bg-gray-50 border border-gray-200 rounded-xl space-y-3 mt-2">
               <div className="flex items-center justify-between text-xs text-gray-700 font-bold">
-                <span>分段文案微调 (修改后卡片实时联动)</span>
+                <span>{t('render.editorTitle')}</span>
                 <button
                   type="button"
                   onClick={() => handleAddUnit(0)}
                   className="flex items-center gap-1 text-blue-600 hover:text-blue-700 text-xs font-normal cursor-pointer"
                 >
-                  <Plus className="w-3 h-3" /> 添加新段落
+                  <Plus className="w-3 h-3" /> {t('render.addUnit')}
                 </button>
               </div>
 
@@ -706,18 +706,18 @@ export default function App() {
                     className="p-3 bg-white border border-gray-200 rounded-xl text-xs space-y-1.5 relative"
                   >
                     <div className="flex items-center justify-between text-gray-400 text-[11px]">
-                      <span>段落 {uIdx + 1}</span>
+                      <span>{t('render.unit')} {uIdx + 1}</span>
                       <button
                         type="button"
                         onClick={() => handleDeleteUnit(0, uIdx)}
                         className="text-gray-400 hover:text-red-500"
-                        title="删除该段"
+                        title={t('render.deleteUnit')}
                       >
                         <Trash2 className="w-3 h-3" />
                       </button>
                     </div>
                     <div>
-                      <span className="text-[11px] text-gray-500 font-medium">原文:</span>
+                      <span className="text-[11px] text-gray-500 font-medium">{t('render.original')}</span>
                       <textarea
                         value={unit.en}
                         onChange={(e) => handleUpdateUnit(0, uIdx, 'en', e.target.value)}
@@ -727,20 +727,20 @@ export default function App() {
                     </div>
                     <div>
                       <div className="flex items-center justify-between">
-                        <span className="text-[11px] text-blue-600 font-medium">中文翻译 (留空则仅显示原文):</span>
+                        <span className="text-[11px] text-blue-600 font-medium">{t('render.translationLabel')}</span>
                         <button
                           type="button"
                           onClick={() => handleTranslateSingleUnit(0, uIdx)}
                           className="text-[10px] text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer font-normal"
                         >
                           <Sparkles className="w-2.5 h-2.5" />
-                          <span>{unit.zh ? '重新翻译' : '补全翻译'}</span>
+                          <span>{unit.zh ? t('render.retranslate') : t('render.fillTranslate')}</span>
                         </button>
                       </div>
                       <textarea
                         value={unit.zh}
                         onChange={(e) => handleUpdateUnit(0, uIdx, 'zh', e.target.value)}
-                        placeholder="在此输入中文翻译，或点击右上角「翻译」自动生成..."
+                        placeholder={t('render.translationPlaceholder')}
                         rows={2}
                         className="w-full mt-0.5 p-1.5 text-xs bg-blue-50/50 border border-blue-200 rounded text-gray-800"
                       />
@@ -759,14 +759,14 @@ export default function App() {
               <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-700 font-bold text-xs flex items-center justify-center shrink-0">
                 3
               </span>
-              <h2 className="text-sm font-bold text-gray-900">渲染预览与导出</h2>
+              <h2 className="text-sm font-bold text-gray-900">{t('preview.title')}</h2>
             </div>
             <span className="text-xs text-[#8a94a3]">
               {tweets.length > 0
                 ? totalUnits === 1
-                  ? '已生成 1 张卡片'
-                  : `已提取 ${tweets.length} 条推文 · ${totalUnits} 个段落`
-                : '效果预览'}
+                  ? t('preview.single')
+                  : t('preview.multi', { count: tweets.length, units: totalUnits })
+                : t('preview.empty')}
             </span>
           </div>
 
@@ -777,7 +777,7 @@ export default function App() {
                 {activeCards.length > 1 && (
                   <div className="text-xs font-bold text-blue-600 flex items-center gap-1.5">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-600" />
-                    推文 {idx + 1} / {activeCards.length}
+                    {t('preview.tweetCounter', { index: idx + 1, total: activeCards.length })}
                   </div>
                 )}
 
@@ -799,10 +799,10 @@ export default function App() {
                       type="button"
                       onClick={() => handleCopyText(idx)}
                       className="app-btn py-2.5 sm:py-1.5 px-3 rounded-xl sm:rounded-lg bg-gray-100 hover:bg-gray-200 active:scale-[0.98] text-gray-700 text-xs font-medium transition-all cursor-pointer flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[36px]"
-                      title="复制纯文本内容"
+                      title={t('preview.copyTextTitle')}
                     >
                       <FileText className="w-3.5 h-3.5" />
-                      <span>纯文本</span>
+                      <span>{t('preview.copyText')}</span>
                     </button>
                     <button
                       type="button"
@@ -815,7 +815,7 @@ export default function App() {
                       ) : (
                         <Copy className="w-3.5 h-3.5" />
                       )}
-                      <span>{copyingIndex === idx ? '复制中' : '复制图片'}</span>
+                      <span>{copyingIndex === idx ? t('preview.copying') : t('preview.copyImage')}</span>
                     </button>
                     <button
                       type="button"
@@ -828,7 +828,7 @@ export default function App() {
                       ) : (
                         <Download className="w-3.5 h-3.5" />
                       )}
-                      <span>{exportingIndex === idx ? '导出中' : '导出 PNG'}</span>
+                      <span>{exportingIndex === idx ? t('preview.exporting') : t('preview.exportPng')}</span>
                     </button>
                   </div>
                 </div>

@@ -2,6 +2,7 @@ import { CardTheme } from '../types';
 
 export interface CardThemeDefinition {
   id: CardTheme;
+  nameKey: string;
   name: string;
   nameEn: string;
   desc: string;
@@ -32,6 +33,7 @@ export interface CardThemeDefinition {
 export const CARD_THEMES: Record<CardTheme, CardThemeDefinition> = {
   classic: {
     id: 'classic',
+    nameKey: 'classic',
     name: '经典纯白',
     nameEn: 'Classic White',
     desc: 'Twitter 极简原生质感',
@@ -60,6 +62,7 @@ export const CARD_THEMES: Record<CardTheme, CardThemeDefinition> = {
   },
   dark: {
     id: 'dark',
+    nameKey: 'dark',
     name: '深色暗夜',
     nameEn: 'Night Dark',
     desc: '高对比度极客夜间风',
@@ -88,6 +91,7 @@ export const CARD_THEMES: Record<CardTheme, CardThemeDefinition> = {
   },
   paper: {
     id: 'paper',
+    nameKey: 'paper',
     name: '复古纸卷',
     nameEn: 'Editorial Paper',
     desc: '报刊杂志人文衬线风',
@@ -116,6 +120,7 @@ export const CARD_THEMES: Record<CardTheme, CardThemeDefinition> = {
   },
   indigo: {
     id: 'indigo',
+    nameKey: 'indigo',
     name: '极光微光',
     nameEn: 'Aurora Glow',
     desc: '现代科技冰蓝微光质感',

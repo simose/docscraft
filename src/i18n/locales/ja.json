@@ -5,7 +5,8 @@
     "save": "保存",
     "close": "閉じる",
     "default": "デフォルト",
-    "current": "現在"
+    "current": "現在",
+    "unknownError": "不明なエラー"
   },
   "header": {
     "title": "Docscraft",
@@ -85,7 +86,8 @@
   "error": {
     "emptyInput": "解析するHTMLソースまたはツイート内容を入力してください（Markdown対応）",
     "htmlParse": "HTML解析失敗: {{msg}}",
-    "noTweet": "レンダリング可能なツイート本文が抽出されませんでした。形式を確認してください"
+    "noTweet": "レンダリング可能なツイート本文が抽出されませんでした。形式を確認してください",
+    "extractedTweets": "{{count}}件の投稿を抽出しました"
   },
   "exporter": {
     "canvasInit": "Canvas描画環境を初期化できません",
@@ -238,7 +240,13 @@
     "untranslatedHint": "未翻訳（右上の補完可）",
     "translationPlaceholder": "右上の「翻訳を補完」をクリック、または中国語を手入力...",
     "defaultEngine": "既定はGoogle翻訳、設定で他APIも可（ローカルのみ）",
-    "currentModeNoTranslate": "現在のモード：非翻訳、原文を抽出して直接レンダリング"
+    "currentModeNoTranslate": "現在のモード：非翻訳、原文を抽出して直接レンダリング",
+    "modelSwitched": "モデルを「{{model}}」に切り替えました",
+    "recognizeAndTranslate": "投稿内容を認識し自動分割翻訳",
+    "recognizeOriginal": "投稿内容を認識し原文を直接レンダリング",
+    "retranslatingLabel": "再翻訳中...",
+    "retryFail": "再翻訳のリトライ失敗: {{msg}}",
+    "networkError": "ネットワークエラー"
   },
   "preset": {
     "preset1": "例1: レーザー光モジュール投稿 ($SIVE, $LITE含む)",

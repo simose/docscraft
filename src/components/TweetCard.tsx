@@ -1,4 +1,5 @@
 import React, { forwardRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TweetItem, RenderMode, CardTheme } from '../types';
 import { MarkdownBlock } from '../utils/markdown';
 import { CARD_THEMES } from '../utils/themePresets';
@@ -13,6 +14,7 @@ interface TweetCardProps {
 
 export const TweetCard = forwardRef<HTMLDivElement, TweetCardProps>(
   ({ tweet, mode, showHead, theme = 'classic' }, ref) => {
+    const { t } = useTranslation();
     const { author, units, tickers } = tweet;
     const activeTheme = CARD_THEMES[theme] || CARD_THEMES.classic;
     const st = activeTheme.styles;
@@ -86,7 +88,7 @@ export const TweetCard = forwardRef<HTMLDivElement, TweetCardProps>(
                   color: st.authorNameColor,
                 }}
               >
-                {author.name || (author.handle ? author.handle : '推文作者')}
+                {author.name || (author.handle ? author.handle : t('url.author'))}
               </div>
               {(author.handle || cleanTime) && (
                 <div

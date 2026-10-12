@@ -5,7 +5,8 @@
     "save": "Enregistrer",
     "close": "Fermer",
     "default": "Par défaut",
-    "current": "Actuel"
+    "current": "Actuel",
+    "unknownError": "Erreur inconnue"
   },
   "header": {
     "title": "Docscraft",
@@ -85,7 +86,8 @@
   "error": {
     "emptyInput": "Veuillez saisir du code HTML ou le contenu du tweet à analyser (Markdown pris en charge)",
     "htmlParse": "Échec de l'analyse HTML : {{msg}}",
-    "noTweet": "Aucun texte de tweet affichable n'a été extrait, vérifiez le format"
+    "noTweet": "Aucun texte de tweet affichable n'a été extrait, vérifiez le format",
+    "extractedTweets": "{{count}} publications extraites"
   },
   "exporter": {
     "canvasInit": "Impossible d'initialiser l'environnement de dessin Canvas",
@@ -238,7 +240,13 @@
     "untranslatedHint": "Non traduit (complétez en haut à droite)",
     "translationPlaceholder": "Cliquez sur « Compléter la traduction » en haut à droite ou saisissez le chinois manuellement...",
     "defaultEngine": "Google Traduction par défaut ; configurez d'autres API dans les paramètres (local uniquement)",
-    "currentModeNoTranslate": "Mode actuel : sans traduction, extrait l'original et rend directement"
+    "currentModeNoTranslate": "Mode actuel : sans traduction, extrait l'original et rend directement",
+    "modelSwitched": "Modèle basculé vers « {{model}} »",
+    "recognizeAndTranslate": "Reconnaître le contenu et traduire automatiquement par segments",
+    "recognizeOriginal": "Reconnaître le contenu et rendre l'original directement",
+    "retranslatingLabel": "Re-traduction...",
+    "retryFail": "Échec de la nouvelle tentative de traduction : {{msg}}",
+    "networkError": "Erreur réseau"
   },
   "preset": {
     "preset1": "Exemple 1 : publication sur module optique laser (avec $SIVE, $LITE)",

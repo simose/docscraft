@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Settings,
   Shield,
@@ -34,25 +35,15 @@ interface SystemSettingsModalProps {
   onUpdateAppAccent: (next: string) => void;
 }
 
-const APP_STYLE_OPTIONS: { id: AppStyle; name: string; nameEn: string; desc: string }[] = [
-  {
-    id: 'neumorphism',
-    name: '柔和拟物',
-    nameEn: 'Neumorphism',
-    desc: '单色表面 · 双向柔光 · 内凹输入（默认）',
-  },
-  {
-    id: 'glassmorphism',
-    name: '玻璃拟态',
-    nameEn: 'Glassmorphism',
-    desc: '钛色底 · 高通透玻璃 · 磨砂高斯模糊',
-  },
-  {
-    id: 'bento',
-    name: '便当盒布局',
-    nameEn: 'Bento Layout',
-    desc: '白色圆角瓷砖 · 柔和弥散阴影 · 清爽卡片栅格',
-  },
+const APP_STYLE_EN: Record<AppStyle, string> = {
+  neumorphism: 'Neumorphism',
+  glassmorphism: 'Glassmorphism',
+  bento: 'Bento Layout',
+};
+const APP_STYLE_OPTIONS: { id: AppStyle; key: string }[] = [
+  { id: 'neumorphism', key: 'neumorphism' },
+  { id: 'glassmorphism', key: 'glassmorphism' },
+  { id: 'bento', key: 'bento' },
 ];
 
 const APP_ACCENT_PRESETS: string[] = [
@@ -80,6 +71,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
   appAccent,
   onUpdateAppAccent,
 }) => {
+  const { t } = useTranslation();
   // Theme state
   const [selectedTheme, setSelectedTheme] = useState<CardTheme>(currentTheme);
 
@@ -188,16 +180,16 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || '测试失败');
+        throw new Error(data.error || t('common.unknownError'));
       }
       setTestResult({
         ok: true,
-        msg: `测试成功 (${data.engine}): "${data.text}"`,
+        msg: t('translateSettings.testSuccess', { engine: data.engine, text: data.text }),
       });
     } catch (e: any) {
       setTestResult({
         ok: false,
-        msg: `测试失败: ${e.message}`,
+        msg: t('translateSettings.testFail', { msg: e.message }),
       });
     } finally {
       setTesting(false);
@@ -205,10 +197,10 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
   };
 
   const engineNameMap: Record<TranslationEngine, string> = {
-    google: '谷歌翻译',
-    gemini: 'Gemini API',
-    openai: 'OpenAI 兼容',
-    deepl: 'DeepL API',
+    google: t('settings.apiGoogle'),
+    gemini: t('settings.apiGemini'),
+    openai: t('settings.apiOpenai'),
+    deepl: t('settings.apiDeepl'),
   };
 
   return (
@@ -220,7 +212,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
             <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
               <Settings className="w-4 h-4" />
             </div>
-            <h3 className="text-base font-bold text-gray-900 leading-tight">系统设置</h3>
+            <h3 className="text-base font-bold text-gray-900 leading-tight">{t('settings.title')}</h3>
           </div>
           <button
             type="button"
@@ -245,13 +237,9 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                   <Sparkles className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="font-bold text-gray-900 text-xs">系统风格</div>
+                  <div className="font-bold text-gray-900 text-xs">{t('settings.sectionAppStyle')}</div>
                   <div className="text-[11px] text-gray-500 mt-0.5">
-                    {appStyle === 'neumorphism'
-                      ? '柔和拟物 Neumorphism'
-                      : appStyle === 'bento'
-                        ? '便当盒布局 Bento Layout'
-                        : '玻璃拟态 Glassmorphism'}
+                    {t(`appStyle.${appStyle}`)} {APP_STYLE_EN[appStyle]}
                   </div>
                 </div>
               </div>
@@ -301,17 +289,17 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                               style={{ background: previewBg, boxShadow: previewShadow }}
                             />
                             <div>
-                              <div className="font-bold text-gray-900 text-xs">{opt.name}</div>
-                              <div className="text-[10px] text-gray-400 font-mono">{opt.nameEn}</div>
+                              <div className="font-bold text-gray-900 text-xs">{t(`appStyle.${opt.key}`)}</div>
+                              <div className="text-[10px] text-gray-400 font-mono">{APP_STYLE_EN[opt.id]}</div>
                             </div>
                           </div>
                           {isSelected && (
                             <span className="text-[10px] font-bold text-blue-600 flex items-center gap-0.5">
-                              <Check className="w-3 h-3" /> 当前
+                              <Check className="w-3 h-3" /> {t('common.current')}
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-gray-500 leading-relaxed">{opt.desc}</div>
+                        <div className="text-[11px] text-gray-500 leading-relaxed">{t(`appStyle.${opt.key}Desc`)}</div>
                       </div>
                     );
                   })}
@@ -320,7 +308,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                 {/* 色卡：改写整套风格的主色（非仅按钮） */}
                 <div className="pt-3 border-t border-gray-100">
                   <div className="flex items-center justify-between mb-2">
-                    <label className="text-xs font-bold text-gray-800">色卡（风格主色）</label>
+                    <label className="text-xs font-bold text-gray-800">{t('appStyle.accent')}</label>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
                     {APP_ACCENT_PRESETS.map((c) => {
@@ -351,7 +339,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                           boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.12)',
                         }}
                       />
-                      <span className="text-[11px] text-gray-600">自定义</span>
+                      <span className="text-[11px] text-gray-600">{t('appStyle.custom')}</span>
                       <input
                         type="color"
                         value={appAccent}
@@ -377,9 +365,9 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                   <Palette className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="font-bold text-gray-900 text-xs">卡片视觉风格</div>
+                  <div className="font-bold text-gray-900 text-xs">{t('settings.sectionCardTheme')}</div>
                   <div className="text-[11px] text-gray-500 mt-0.5">
-                    {CARD_THEMES[selectedTheme]?.name}
+                    {t(`cardTheme.${CARD_THEMES[selectedTheme]?.nameKey}`)}
                   </div>
                 </div>
               </div>
@@ -425,7 +413,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                               style={{ background: thm.bgPreview }}
                             />
                             <span className="font-bold text-gray-900 text-xs">
-                              {thm.name}
+                              {t(`cardTheme.${thm.nameKey}`)}
                             </span>
                             <span className="text-[10px] text-gray-400">
                               {thm.nameEn}
@@ -478,9 +466,9 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                   <Languages className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="font-bold text-gray-900 text-xs">母语与目标语言</div>
+                  <div className="font-bold text-gray-900 text-xs">{t('settings.sectionLanguage')}</div>
                   <div className="text-[11px] text-gray-500 mt-0.5">
-                    目标: {getLanguageName(targetLanguage)}
+                    {t('settings.languageTarget')}{getLanguageName(targetLanguage)}
                   </div>
                 </div>
               </div>
@@ -503,7 +491,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                 <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2 text-gray-700">
                     <Laptop className="w-4 h-4 text-gray-500 shrink-0" />
-                    <span>系统母语环境:</span>
+                    <span>{t('settings.systemNative')}</span>
                     <strong className="text-gray-900">{systemLang.label}</strong>
                   </div>
                   <span className="text-[10px] text-gray-400 font-mono">
@@ -514,7 +502,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                 {/* Target Language Grid */}
                 <div className="space-y-1.5">
                   <label className="text-xs font-bold text-gray-800">
-                    选择翻译目标语言
+                    {t('settings.chooseTarget')}
                   </label>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                     {TARGET_LANGUAGES.map((lang) => {
@@ -542,7 +530,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                             <span className="text-xs font-bold">{lang.name}</span>
                             {isSystem && (
                               <span className="text-[9.5px] bg-blue-100 text-blue-700 px-1.5 py-0.2 rounded font-medium">
-                                默认
+                                {t('common.default')}
                               </span>
                             )}
                           </div>
@@ -570,7 +558,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                   <Key className="w-4 h-4" />
                 </div>
                 <div>
-                  <div className="font-bold text-gray-900 text-xs">翻译引擎与 API</div>
+                  <div className="font-bold text-gray-900 text-xs">{t('settings.sectionApi')}</div>
                   <div className="text-[11px] text-gray-500 mt-0.5">
                     {engineNameMap[engine]}
                   </div>
@@ -594,10 +582,10 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                 {/* Engine Selector */}
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {[
-                    { id: 'google', name: '谷歌翻译', tag: '免费免配置' },
-                    { id: 'gemini', name: 'Gemini API', tag: '高精智能' },
-                    { id: 'openai', name: 'OpenAI 兼容', tag: '自定义模型' },
-                    { id: 'deepl', name: 'DeepL API', tag: '专业翻译' },
+                    { id: 'google', name: t('settings.apiGoogle'), tag: t('settings.apiGoogleTag') },
+                    { id: 'gemini', name: t('settings.apiGemini'), tag: t('settings.apiGeminiTag') },
+                    { id: 'openai', name: t('settings.apiOpenai'), tag: t('settings.apiOpenaiTag') },
+                    { id: 'deepl', name: t('settings.apiDeepl'), tag: t('settings.apiDeeplTag') },
                   ].map((item) => (
                     <button
                       key={item.id}
@@ -625,7 +613,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                 {engine === 'gemini' && (
                   <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-xl space-y-2">
                     <label className="block text-[11px] text-gray-600">
-                      Gemini API Key (优先使用本地配置，留空则使用服务端默认凭证):
+                      {t('settings.geminiKey')}
                     </label>
                     <input
                       type="password"
@@ -641,7 +629,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                 {engine === 'openai' && (
                   <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-xl space-y-2.5">
                     <div>
-                      <label className="block text-[11px] text-gray-600 mb-1">API Key:</label>
+                      <label className="block text-[11px] text-gray-600 mb-1">{t('settings.openaiKey')}</label>
                       <input
                         type="password"
                         value={openaiKey}
@@ -652,7 +640,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-[11px] text-gray-600 mb-1">Base URL:</label>
+                        <label className="block text-[11px] text-gray-600 mb-1">{t('settings.openaiBaseUrl')}</label>
                         <input
                           type="text"
                           value={openaiBaseUrl}
@@ -662,7 +650,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                         />
                       </div>
                       <div>
-                        <label className="block text-[11px] text-gray-600 mb-1">模型名称:</label>
+                        <label className="block text-[11px] text-gray-600 mb-1">{t('settings.openaiModel')}</label>
                         <input
                           type="text"
                           value={openaiModel}
@@ -680,7 +668,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                   <div className="p-3.5 bg-gray-50 border border-gray-200 rounded-xl space-y-2.5">
                     <div>
                       <label className="block text-[11px] text-gray-600 mb-1">
-                        DeepL Auth Key:
+                        {t('settings.deeplKey')}
                       </label>
                       <input
                         type="password"
@@ -700,7 +688,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                             : 'bg-white border-gray-200'
                         }`}
                       >
-                        DeepL Free
+                        {t('settings.deeplFree')}
                       </button>
                       <button
                         type="button"
@@ -711,7 +699,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                             : 'bg-white border-gray-200'
                         }`}
                       >
-                        DeepL Pro
+                        {t('settings.deeplPro')}
                       </button>
                     </div>
                   </div>
@@ -730,12 +718,12 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                     ) : (
                       <Sparkles className="w-3.5 h-3.5 text-blue-600" />
                     )}
-                    <span>测试翻译</span>
+                    <span>{t('settings.test')}</span>
                   </button>
 
                   <div className="flex items-center gap-1 text-[11px] text-gray-400">
                     <Shield className="w-3.5 h-3.5 text-emerald-600" />
-                    <span>本地保存</span>
+                    <span>{t('settings.localSave')}</span>
                   </div>
                 </div>
 
@@ -767,14 +755,14 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
             onClick={onClose}
             className="app-btn px-4 py-2 rounded-xl text-gray-600 hover:bg-gray-100 text-xs font-medium transition-colors cursor-pointer"
           >
-            取消
+            {t('common.cancel')}
           </button>
           <button
             type="button"
             onClick={handleSave}
             className="app-btn-primary px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-xs font-semibold shadow-xs transition-all cursor-pointer"
           >
-            保存
+            {t('common.save')}
           </button>
         </div>
       </div>

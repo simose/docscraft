@@ -5,7 +5,8 @@
     "save": "保存",
     "close": "关闭",
     "default": "默认",
-    "current": "当前"
+    "current": "当前",
+    "unknownError": "未知错误"
   },
   "header": {
     "title": "图文直出",
@@ -85,7 +86,8 @@
   "error": {
     "emptyInput": "请输入要解析的 HTML 源码或推文内容（支持 Markdown）",
     "htmlParse": "HTML 解析失败: {{msg}}",
-    "noTweet": "未提取到可渲染的推文文案，请检查格式"
+    "noTweet": "未提取到可渲染的推文文案，请检查格式",
+    "extractedTweets": "已成功提取 {{count}} 条推文内容"
   },
   "exporter": {
     "canvasInit": "无法初始化 Canvas 绘图环境",
@@ -238,7 +240,13 @@
     "untranslatedHint": "未翻译 (可点击右上角补全)",
     "translationPlaceholder": "点击右上角「补全翻译」或在此手动输入中文...",
     "defaultEngine": "默认使用谷歌翻译，也可在设置中配置其它 API (仅存本地)",
-    "currentModeNoTranslate": "当前模式：不翻译，仅提取原文直接渲染"
+    "currentModeNoTranslate": "当前模式：不翻译，仅提取原文直接渲染",
+    "modelSwitched": "已切换模型为「{{model}}」",
+    "recognizeAndTranslate": "识别推文内容并自动分段翻译",
+    "recognizeOriginal": "识别推文内容并直接渲染原文",
+    "retranslatingLabel": "正在重新翻译...",
+    "retryFail": "重试翻译失败: {{msg}}",
+    "networkError": "网络异常"
   },
   "preset": {
     "preset1": "示例1: 激光光模块推文 (含 $SIVE, $LITE)",

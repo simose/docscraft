@@ -1,5 +1,6 @@
 import { toCanvas, toPng } from 'html-to-image';
 import { CARD_THEMES } from './themePresets';
+import i18n from '../i18n';
 
 const XHTMLNS = 'http://www.w3.org/1999/xhtml';
 
@@ -208,7 +209,7 @@ function renderWithSvgForeignObject(cardEl: HTMLElement): Promise<HTMLCanvasElem
           c.height = Math.round(H * sc);
           const ctx = c.getContext('2d');
           if (!ctx) {
-            reject(new Error('无法初始化 Canvas 绘图环境'));
+            reject(new Error(i18n.t('exporter.canvasInit')));
             return;
           }
           ctx.fillStyle = backing;
@@ -220,7 +221,7 @@ function renderWithSvgForeignObject(cardEl: HTMLElement): Promise<HTMLCanvasElem
         }
       };
       img.onerror = () => {
-        reject(new Error('浏览器渲染卡片图片失败，请重试'));
+        reject(new Error(i18n.t('exporter.renderFail')));
       };
 
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
@@ -295,7 +296,7 @@ export function renderCardToCanvas(
 ): void {
   renderCardToCanvasAsync(cardEl)
     .then((canvas) => cb(canvas))
-    .catch((err) => cb(null, err instanceof Error ? err : new Error(String(err || '未知渲染错误'))));
+    .catch((err) => cb(null, err instanceof Error ? err : new Error(String(err || i18n.t('exporter.unknownRender')))));
 }
 
 export function savePNG(canvas: HTMLCanvasElement, filename: string): Promise<boolean> {
@@ -324,7 +325,7 @@ export async function copyCanvas(canvas: HTMLCanvasElement): Promise<{ ok: boole
   return new Promise((resolve) => {
     canvas.toBlob(async (blob) => {
       if (!blob) {
-        resolve({ ok: false, message: '生成图片失败' });
+        resolve({ ok: false, message: i18n.t('exporter.genFail') });
         return;
       }
 
@@ -332,20 +333,20 @@ export async function copyCanvas(canvas: HTMLCanvasElement): Promise<{ ok: boole
         try {
           const item = new ClipboardItem({ 'image/png': blob });
           await navigator.clipboard.write([item]);
-          resolve({ ok: true, message: `图片已复制到剪贴板 (${canvas.width}×${canvas.height})` });
+          resolve({ ok: true, message: i18n.t('toast.copySuccess', { width: canvas.width, height: canvas.height }) });
           return;
         } catch (e1: any) {
           try {
             // Safari Promise-based fallback
             const item = new ClipboardItem({ 'image/png': Promise.resolve(blob) });
             await navigator.clipboard.write([item]);
-            resolve({ ok: true, message: `图片已复制到剪贴板 (${canvas.width}×${canvas.height})` });
+            resolve({ ok: true, message: i18n.t('toast.copySuccess', { width: canvas.width, height: canvas.height }) });
             return;
           } catch (e2: any) {
             console.warn('Clipboard write error:', e1, e2);
             resolve({
               ok: false,
-              message: '剪贴板写入权限受限（如浏览器权限或嵌入环境限制），请直接使用「导出 PNG」保存图片',
+              message: i18n.t('exporter.clipboardRestricted'),
             });
             return;
           }
@@ -353,7 +354,7 @@ export async function copyCanvas(canvas: HTMLCanvasElement): Promise<{ ok: boole
       } else {
         resolve({
           ok: false,
-          message: '当前浏览器环境不支持直接复制图片，请使用「导出 PNG」保存',
+          message: i18n.t('exporter.clipboardUnsupported'),
         });
       }
     }, 'image/png');

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Sparkles,
   Link as LinkIcon,
@@ -26,21 +27,21 @@ interface UrlRecognizeModalProps {
 
 const PRESET_EXAMPLES = [
   {
-    name: '示例1: 激光光模块推文 (含 $SIVE, $LITE)',
+    nameKey: 'preset.preset1',
     url: 'https://x.com/LaserMarketDesk/status/1839201948291028',
     mockText:
       "I'll let you decide that for yourself since that was an illustrative laser revenue modeling off $SIVE 100M CW DFB laser/year target.\n\nBut... do you want to know the main reason I like laser companies so much?\n\nThey don't just have to stay laser companies... just look at $LITE!\n\nIf we look at Lumentum's previous Cloud Light acquisition (pluggables)... it enabled more than a 5X+ expansion in served opportunity inside DCs.",
     author: { name: 'Tech Analyst', handle: '@tech_laser', time: '2026年9月' },
   },
   {
-    name: '示例2: AI与半导体光学供应链 (含 $NVDA, $TSM)',
+    nameKey: 'preset.preset2',
     url: 'https://x.com/SemiconductorHQ/status/183929948291028',
     mockText:
       'The demand for high-bandwidth co-packaged optics (CPO) is accelerating rapidly with the deployment of next-gen AI clusters by $NVDA.\n\nKey bottlenecks remain optical transceiver yields and thermal management at 1.6T speeds. $TSM advanced packaging capacity remains the golden constraint through 2027.',
     author: { name: 'Semi Insights', handle: '@SemiconductorHQ', time: '2026年9月' },
   },
   {
-    name: '示例3: Reddit 投资讨论短链 (Anthropic IPO)',
+    nameKey: 'preset.preset3',
     url: 'https://www.reddit.com/r/stocks/s/SempOBqoND',
   },
 ];
@@ -52,6 +53,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
   translationConfig,
   onUpdateTranslationConfig,
 }) => {
+  const { t } = useTranslation();
   const [url, setUrl] = useState('');
   const [enableTranslation, setEnableTranslation] = useState<boolean>(translationConfig.enableTranslation);
   const [selectedModel, setSelectedModel] = useState<RecognizeModel>(
@@ -87,16 +89,16 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
         setUrl(text.trim());
         setError(null);
       } else {
-        setError('剪贴板中未找到以 http 开头的有效网页或图文链接');
+        setError(t('url.errorClipboardInvalid'));
       }
     } catch (e) {
-      setError('无法读取剪贴板，请直接在输入框中按 Ctrl+V 粘贴链接');
+      setError(t('url.errorClipboardRead'));
     }
   };
 
   const handleStartRecognize = async () => {
     if (!url.trim()) {
-      setError('请输入图文地址或推文网址');
+      setError(t('url.errorEmptyUrl'));
       return;
     }
 
@@ -105,7 +107,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
     setResult(null);
 
     try {
-      setStepMsg('正在获取推文内容与结构分析...');
+      setStepMsg(t('url.stepFetch'));
 
       const matchedPreset = PRESET_EXAMPLES.find((p) => p.url === url.trim());
 
@@ -122,11 +124,11 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
         }),
       });
 
-      setStepMsg(enableTranslation ? '正在进行语义分段与翻译...' : '正在提取推文原文段落...');
+      setStepMsg(enableTranslation ? t('url.stepTranslate') : t('url.stepExtract'));
 
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.error || '识别失败，请检查图文链接是否有效');
+        throw new Error(json.error || t('url.errorGeneric'));
       }
 
       const data: RecognizeResult = json.data;
@@ -139,7 +141,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
       setResult(data);
     } catch (err: any) {
       console.error(err);
-      setError(err.message || '识别提取过程中发生错误，请稍后重试');
+      setError(err.message || t('url.errorProcess'));
     } finally {
       setLoading(false);
       setStepMsg('');
@@ -170,16 +172,16 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
   const getModelDisplayName = (modelKey: string) => {
     switch (modelKey) {
       case 'direct':
-        return '免 AI 直链解析 (推荐)';
+        return t('url.modelDirect');
       case 'gemini-3.8-flash':
-        return 'Gemini 3.8 Flash';
+        return t('url.model38');
       case 'gemini-3.5-flash-lite':
-        return 'Gemini 3.5 Flash-Lite';
+        return t('url.model35lite');
       case 'gemini-flash-latest':
-        return 'Gemini Flash Latest';
+        return t('url.modelLatest');
       case 'gemini-2.5-flash':
       case 'gemini-2.5-flash-lite':
-        return 'Gemini 3.8 Flash';
+        return t('url.model38');
       default:
         return modelKey;
     }
@@ -195,7 +197,9 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
     if (emptyIndices.length === 0) return;
 
     setIsRetranslatingAll(true);
-    setRetranslateNotice(`正在使用「${getModelDisplayName(targetModel)}」重新翻译未翻译的 ${emptyIndices.length} 个段落...`);
+    setRetranslateNotice(
+      t('url.retranslating', { model: getModelDisplayName(targetModel), count: emptyIndices.length })
+    );
 
     const translatingMap: { [key: number]: boolean } = {};
     emptyIndices.forEach((idx) => {
@@ -235,7 +239,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
           units: nextUnits,
           translatedWith: data.engine || getModelDisplayName(targetModel),
         });
-        setRetranslateNotice(`已使用 ${data.engine || getModelDisplayName(targetModel)} 成功补全翻译！`);
+        setRetranslateNotice(t('url.retransDone', { model: data.engine || getModelDisplayName(targetModel) }));
         setTimeout(() => setRetranslateNotice(''), 3500);
       } else {
         // Fallback to sequential translation if batch fails
@@ -263,11 +267,11 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
           }
         }
         setResult({ ...result, units: nextUnits });
-        setRetranslateNotice(`已完成补全翻译！`);
+        setRetranslateNotice(t('url.retransDoneSimple'));
         setTimeout(() => setRetranslateNotice(''), 3000);
       }
     } catch (e: any) {
-      setRetranslateNotice(`重新翻译失败: ${e.message || '网络异常'}`);
+      setRetranslateNotice(t('url.retransFail', { msg: e.message || t('url.networkError') }));
     } finally {
       setIsRetranslatingAll(false);
       setTranslatingUnits({});
@@ -288,7 +292,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
       if (hasUntranslated) {
         retranslateUntranslatedWithModel(newModel);
       } else {
-        setRetranslateNotice(`已切换模型为「${getModelDisplayName(newModel)}」`);
+        setRetranslateNotice(t('url.modelSwitched', { model: getModelDisplayName(newModel) }));
         setTimeout(() => setRetranslateNotice(''), 2500);
       }
     }
@@ -323,10 +327,10 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
           translatedWith: data.engine || getModelDisplayName(selectedModel),
         });
       } else {
-        throw new Error(data.error || '翻译接口未返回结果');
+        throw new Error(data.error || t('toast.translateFail'));
       }
     } catch (e: any) {
-      alert(`重试翻译失败: ${e.message}`);
+      alert(t('url.retryFail', { msg: e.message }));
     } finally {
       setTranslatingUnits((prev) => ({ ...prev, [idx]: false }));
     }
@@ -341,14 +345,14 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
   const getEngineBadge = () => {
     switch (translationConfig.engine) {
       case 'openai':
-        return 'OpenAI 兼容 API (本地存储配置)';
+        return t('settings.apiOpenai');
       case 'deepl':
-        return 'DeepL API (本地存储配置)';
+        return t('settings.apiDeepl');
       case 'gemini':
-        return 'Gemini API (本地存储配置)';
+        return t('settings.apiGemini');
       case 'google':
       default:
-        return '谷歌翻译 (默认 · 免Key)';
+        return t('settings.apiGoogle');
     }
   };
 
@@ -368,13 +372,13 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
               </div>
               <div>
                 <h2 className="text-base font-bold text-gray-900 flex items-center gap-2">
-                  输入图文地址识别
+                  {t('url.title')}
                   <span className="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
-                    可自选翻译 / 直出原文
+                    {t('url.tag')}
                   </span>
                 </h2>
                 <p className="text-xs text-gray-500 mt-0.5">
-                  输入推文网址或图文地址，自动提取文案并智能分段，支持按需翻译或直接渲染原文
+                  {t('url.desc')}
                 </p>
               </div>
             </div>
@@ -393,7 +397,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
               <label className="block text-xs font-semibold text-gray-700 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <LinkIcon className="w-3.5 h-3.5 text-blue-600" />
-                  图文地址 / 推文网址 (URL)
+                  {t('url.label')}
                 </span>
                 <button
                   type="button"
@@ -401,7 +405,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                   className="text-xs text-blue-600 hover:text-blue-700 font-normal flex items-center gap-1 cursor-pointer"
                 >
                   <Clipboard className="w-3 h-3" />
-                  粘贴剪贴板链接
+                  {t('url.pasteClipboard')}
                 </button>
               </label>
 
@@ -413,7 +417,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                     setUrl(e.target.value);
                     setError(null);
                   }}
-                  placeholder="例如: https://x.com/user/status/... 或 https://domain.com/article.html"
+                  placeholder={t('url.inputPlaceholder')}
                   className="w-full px-3.5 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-xl focus:bg-white focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 font-mono transition-all"
                 />
                 {url && (
@@ -422,14 +426,14 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                     onClick={() => setUrl('')}
                     className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600 text-xs cursor-pointer"
                   >
-                    清空
+                    {t('url.clear')}
                   </button>
                 )}
               </div>
 
               {/* Preset quick test links */}
               <div className="flex items-center gap-2 pt-1 flex-wrap">
-                <span className="text-[11px] text-gray-400">快速填入测试示例:</span>
+                <span className="text-[11px] text-gray-400">{t('url.quickFill')}</span>
                 {PRESET_EXAMPLES.map((p, idx) => (
                   <button
                     key={idx}
@@ -440,7 +444,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                     }}
                     className="text-[11px] px-2 py-0.5 rounded-md bg-gray-100 hover:bg-blue-50 hover:text-blue-600 text-gray-600 border border-gray-200/80 transition-colors cursor-pointer"
                   >
-                    {p.name}
+                    {t(p.nameKey)}
                   </button>
                 ))}
               </div>
@@ -460,9 +464,9 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                     className="w-4 h-4 rounded text-blue-600 accent-blue-600 cursor-pointer"
                   />
                   <div>
-                    <span className="text-xs font-bold text-gray-800">启用自动分段翻译</span>
+                    <span className="text-xs font-bold text-gray-800">{t('url.enableTranslate')}</span>
                     <span className="text-[11px] text-gray-500 ml-1.5">
-                      (勾选则自动翻译为中文；取消则仅提取原文并直接渲染)
+                      {t('url.enableTranslateHint')}
                     </span>
                   </div>
                 </label>
@@ -474,7 +478,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                   className="flex items-center gap-1 text-[11px] text-blue-600 hover:text-blue-700 font-medium px-2.5 py-1 bg-white border border-blue-200 rounded-lg shadow-2xs hover:bg-blue-50/50 transition-colors cursor-pointer"
                 >
                   <Settings className="w-3.5 h-3.5" />
-                  <span>翻译引擎与 API 设置</span>
+                  <span>{t('translateSettings.title')}</span>
                 </button>
               </div>
 
@@ -483,14 +487,15 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                 <div className="flex items-center justify-between pt-1 border-t border-gray-200/70 text-[11px] text-gray-600">
                   <span className="flex items-center gap-1.5">
                     <Globe className="w-3.5 h-3.5 text-blue-600" />
-                    当前翻译服务: <span className="font-semibold text-gray-800">{getEngineBadge()}</span>
+                    {t('url.currentEngine')}
+                    <span className="font-semibold text-gray-800">{getEngineBadge()}</span>
                   </span>
-                  <span className="text-[10px] text-gray-400">所有 API 配置仅保存在您的本地浏览器</span>
+                  <span className="text-[10px] text-gray-400">{t('url.localOnly')}</span>
                 </div>
               ) : (
                 <div className="flex items-center gap-1.5 pt-1 border-t border-gray-200/70 text-[11px] text-amber-700">
                   <FileText className="w-3.5 h-3.5 shrink-0" />
-                  <span>未开启翻译：识别后将按原文自然段落切分，直接渲染原文排版卡片。</span>
+                  <span>{t('url.noTranslate')}</span>
                 </div>
               )}
             </div>
@@ -500,10 +505,10 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
               <div className="flex items-center justify-between text-xs font-semibold text-gray-700">
                 <span className="flex items-center gap-1.5">
                   <Sparkles className="w-3.5 h-3.5 text-indigo-600" />
-                  推文内容识别模型 (全部免费可自选):
+                  {t('url.modelLabel')}
                 </span>
                 <span className="text-[11px] text-gray-400 font-normal">
-                  遇到 503 拥堵时，可在此随时切换备选模型
+                  {t('url.model503Hint')}
                 </span>
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -517,13 +522,13 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs">免 AI 直链解析</span>
-                    <span className="text-[9px] px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded font-bold">推荐</span>
+                    <span className="text-xs">{t('url.modelDirect')}</span>
+                    <span className="text-[9px] px-1.5 py-0.2 bg-emerald-100 text-emerald-800 rounded font-bold">{t('url.modelDirectTag')}</span>
                   </div>
-                  <span className="text-[10px] text-gray-500 leading-tight">0额度消耗 · 100%稳定无阻</span>
+                  <span className="text-[10px] text-gray-500 leading-tight">{t('url.modelDirectDesc')}</span>
                   {result && untranslatedCount > 0 && selectedModel !== 'direct' && (
                     <span className="text-[9px] text-indigo-700 bg-indigo-50 border border-indigo-200/60 px-1 py-0.5 rounded text-center mt-1">
-                      点击以该模式重译
+                      {t('url.modelDirectRetrans')}
                     </span>
                   )}
                 </button>
@@ -538,13 +543,13 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs">Gemini 3.8 Flash</span>
-                    <span className="text-[9px] px-1.5 py-0.2 bg-purple-100 text-purple-700 rounded font-bold">最新推荐</span>
+                    <span className="text-xs">{t('url.model38')}</span>
+                    <span className="text-[9px] px-1.5 py-0.2 bg-purple-100 text-purple-700 rounded font-bold">{t('url.model38Tag')}</span>
                   </div>
-                  <span className="text-[10px] text-gray-500 leading-tight">深度理解 · 官方最新</span>
+                  <span className="text-[10px] text-gray-500 leading-tight">{t('url.model38Desc')}</span>
                   {result && untranslatedCount > 0 && selectedModel !== 'gemini-3.8-flash' && (
                     <span className="text-[9px] text-indigo-700 bg-indigo-50 border border-indigo-200/60 px-1 py-0.5 rounded text-center mt-1">
-                      点击以该模型重译
+                      {t('url.modelDirectRetrans')}
                     </span>
                   )}
                 </button>
@@ -559,13 +564,13 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs">3.5 Flash-Lite</span>
-                    <span className="text-[9px] px-1.5 py-0.2 bg-blue-100 text-blue-700 rounded font-bold">低延迟</span>
+                    <span className="text-xs">{t('url.model35lite')}</span>
+                    <span className="text-[9px] px-1.5 py-0.2 bg-blue-100 text-blue-700 rounded font-bold">{t('url.model35liteTag')}</span>
                   </div>
-                  <span className="text-[10px] text-gray-500 leading-tight">超大并发 · 毫秒级响应</span>
+                  <span className="text-[10px] text-gray-500 leading-tight">{t('url.model35liteDesc')}</span>
                   {result && untranslatedCount > 0 && selectedModel !== 'gemini-3.5-flash-lite' && (
                     <span className="text-[9px] text-indigo-700 bg-indigo-50 border border-indigo-200/60 px-1 py-0.5 rounded text-center mt-1">
-                      点击以该模型重译
+                      {t('url.modelDirectRetrans')}
                     </span>
                   )}
                 </button>
@@ -580,13 +585,13 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-xs">Flash Latest</span>
-                    <span className="text-[9px] px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded font-bold">通用</span>
+                    <span className="text-xs">{t('url.modelLatest')}</span>
+                    <span className="text-[9px] px-1.5 py-0.2 bg-amber-100 text-amber-800 rounded font-bold">{t('url.modelLatestTag')}</span>
                   </div>
-                  <span className="text-[10px] text-gray-500 leading-tight">通用别名 · 自动容灾</span>
+                  <span className="text-[10px] text-gray-500 leading-tight">{t('url.modelLatestDesc')}</span>
                   {result && untranslatedCount > 0 && selectedModel !== 'gemini-flash-latest' && (
                     <span className="text-[9px] text-indigo-700 bg-indigo-50 border border-indigo-200/60 px-1 py-0.5 rounded text-center mt-1">
-                      点击以该模型重译
+                      {t('url.modelDirectRetrans')}
                     </span>
                   )}
                 </button>
@@ -611,17 +616,17 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin" />
-                  <span>{stepMsg || '处理中...'}</span>
+                  <span>{stepMsg}</span>
                 </>
               ) : enableTranslation ? (
                 <>
                   <Sparkles className="w-4 h-4" />
-                  <span>识别推文内容并自动分段翻译</span>
+                  <span>{t('url.recognizeAndTranslate')}</span>
                 </>
               ) : (
                 <>
                   <FileText className="w-4 h-4" />
-                  <span>识别推文内容并直接渲染原文</span>
+                  <span>{t('url.recognizeOriginal')}</span>
                 </>
               )}
             </button>
@@ -631,35 +636,35 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
               <div className="space-y-4 pt-3 border-t border-gray-200">
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <span className="text-xs font-bold text-gray-800">识别与分段结果</span>
+                    <span className="text-xs font-bold text-gray-800">{t('url.resultTitle')}</span>
                     <span className="text-[11px] px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full font-medium">
-                      已提取 {result.units.length} 个段落
+                      {t('url.extracted', { count: result.units.length })}
                     </span>
                     {result.extractedWith && (
                       <span className="text-[10px] px-2 py-0.5 bg-blue-50 text-blue-700 border border-blue-200/60 rounded-full">
-                        解析: {result.extractedWith}
+                        {t('url.parsed')}{result.extractedWith}
                       </span>
                     )}
                     {result.translatedWith && (
                       <span className="text-[10px] px-2 py-0.5 bg-purple-50 text-purple-700 border border-purple-200/60 rounded-full">
-                        翻译: {result.translatedWith}
+                        {t('url.translated')}{result.translatedWith}
                       </span>
                     )}
                     {!enableTranslation && (
                       <span className="text-[10px] px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full">
-                        原文直出模式
+                        {t('url.originalMode')}
                       </span>
                     )}
                   </div>
                   {result.tickers && result.tickers.length > 0 && (
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] text-gray-400">检测代码:</span>
-                      {result.tickers.map((t, idx) => (
+                      <span className="text-[11px] text-gray-400">{t('url.detectedTickers')}</span>
+                      {result.tickers.map((tk, idx) => (
                         <span
                           key={idx}
                           className="text-[11px] font-semibold text-blue-600 bg-blue-50 px-1.5 py-0.5 rounded"
                         >
-                          {t}
+                          {tk}
                         </span>
                       ))}
                     </div>
@@ -681,8 +686,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                   <div className="p-2.5 bg-amber-50 border border-amber-200 rounded-xl flex items-center justify-between text-xs text-amber-800 flex-wrap gap-2">
                     <span className="flex items-center gap-1.5">
                       <AlertCircle className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                      <span>检测到有 <strong className="text-amber-900">{untranslatedCount}</strong> 个段落暂无翻译</span>
-                      <span className="text-[11px] text-amber-700/80 hidden sm:inline">（直接点击上方任意模型可切换并立即重新翻译，或点击右侧一键补全）</span>
+                      <span>{t('url.untranslatedBanner', { count: untranslatedCount })}</span>
                     </span>
                     <button
                       type="button"
@@ -693,12 +697,12 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                       {isRetranslatingAll ? (
                         <>
                           <Loader2 className="w-3 h-3 animate-spin" />
-                          <span>正在重新翻译...</span>
+                          <span>{t('url.retranslatingLabel')}</span>
                         </>
                       ) : (
                         <>
                           <RotateCw className="w-3 h-3" />
-                          <span>一键补全未翻译段落 ({getModelDisplayName(selectedModel)})</span>
+                          <span>{t('url.fillAllUntranslated', { model: getModelDisplayName(selectedModel) })}</span>
                         </>
                       )}
                     </button>
@@ -712,7 +716,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                       {(result.author.name || 'X').charAt(0).toUpperCase()}
                     </div>
                     <div>
-                      <span className="font-bold text-gray-900">{result.author.name || '推文作者'}</span>
+                      <span className="font-bold text-gray-900">{result.author.name || t('url.author')}</span>
                       {result.author.handle && (
                         <span className="text-gray-500 ml-1.5">{result.author.handle}</span>
                       )}
@@ -735,7 +739,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                       }`}
                     >
                       <div className="flex items-center justify-between text-[11px] text-gray-400">
-                        <span className="font-medium text-gray-600">段落 {idx + 1}</span>
+                        <span className="font-medium text-gray-600">{t('url.paragraph', { index: idx + 1 })}</span>
                         <div className="flex items-center gap-2">
                           {enableTranslation && (
                             <button
@@ -743,17 +747,17 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                               disabled={translatingUnits[idx]}
                               onClick={() => handleRetranslateSingleUnit(idx)}
                               className="text-blue-600 hover:text-blue-800 flex items-center gap-1 text-[11px] cursor-pointer"
-                              title="重新翻译此段"
+                              title={t('url.retranslateSegment')}
                             >
                               <RotateCw className={`w-3 h-3 ${translatingUnits[idx] ? 'animate-spin text-blue-600' : ''}`} />
-                              <span>{translatingUnits[idx] ? '翻译中...' : unit.zh ? '重新翻译' : '补全翻译'}</span>
+                              <span>{translatingUnits[idx] ? t('url.translating') : unit.zh ? t('url.retranslateSegment') : t('url.fillSegment')}</span>
                             </button>
                           )}
                           <button
                             type="button"
                             onClick={() => handleDeleteUnit(idx)}
                             className="text-gray-400 hover:text-red-500 transition-colors"
-                            title="删除该段"
+                            title={t('url.deleteSegment')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -761,7 +765,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                       </div>
                       <div>
                         <div className="text-[11px] font-medium text-gray-500 mb-0.5">
-                          {enableTranslation ? '原文:' : '推文正文段落:'}
+                          {enableTranslation ? t('url.originalLabel') : t('url.originalParagraphLabel')}
                         </div>
                         <textarea
                           value={unit.en}
@@ -773,15 +777,15 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                       {enableTranslation && (
                         <div>
                           <div className="flex items-center justify-between mb-0.5">
-                            <span className="text-[11px] font-medium text-blue-600">中文翻译:</span>
+                            <span className="text-[11px] font-medium text-blue-600">{t('url.translationLabel')}</span>
                             {!unit.zh && (
-                              <span className="text-[10px] text-amber-600">未翻译 (可点击右上角补全)</span>
+                              <span className="text-[10px] text-amber-600">{t('url.untranslatedHint')}</span>
                             )}
                           </div>
                           <textarea
                             value={unit.zh}
                             onChange={(e) => handleUnitEdit(idx, 'zh', e.target.value)}
-                            placeholder="点击右上角「补全翻译」或在此手动输入中文..."
+                            placeholder={t('url.translationPlaceholder')}
                             rows={2}
                             className={`w-full p-1.5 text-xs bg-white rounded-lg text-gray-800 resize-y border ${
                               !unit.zh.trim() ? 'border-amber-300' : 'border-blue-200'
@@ -801,7 +805,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
                 >
                   <Check className="w-4 h-4" />
                   <span>
-                    {enableTranslation ? '一键导入到双语排版卡片并完成渲染' : '一键导入并直接渲染原文排版卡片'}
+                    {enableTranslation ? t('url.applyTranslate') : t('url.applyOriginal')}
                   </span>
                 </button>
               </div>
@@ -812,15 +816,15 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
           <div className="px-6 py-3.5 border-t border-gray-100 bg-gray-50 flex items-center justify-between text-xs text-gray-500">
             <span>
               {enableTranslation
-                ? `默认使用谷歌翻译，也可在设置中配置其它 API (仅存本地)`
-                : `当前模式：不翻译，仅提取原文直接渲染`}
+                ? t('url.defaultEngine')
+                : t('url.currentModeNoTranslate')}
             </span>
             <button
               type="button"
               onClick={onClose}
               className="px-4 py-1.5 text-gray-600 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer"
             >
-              关闭
+              {t('common.close')}
             </button>
           </div>
         </div>

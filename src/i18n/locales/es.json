@@ -5,7 +5,8 @@
     "save": "Guardar",
     "close": "Cerrar",
     "default": "Predeterminado",
-    "current": "Actual"
+    "current": "Actual",
+    "unknownError": "Error desconocido"
   },
   "header": {
     "title": "Docscraft",
@@ -85,7 +86,8 @@
   "error": {
     "emptyInput": "Introduce código HTML o contenido del tuit para analizar (compatible con Markdown)",
     "htmlParse": "Error al analizar HTML: {{msg}}",
-    "noTweet": "No se extrajo texto de tuit renderizable, comprueba el formato"
+    "noTweet": "No se extrajo texto de tuit renderizable, comprueba el formato",
+    "extractedTweets": "Extraídas {{count}} publicaciones"
   },
   "exporter": {
     "canvasInit": "No se puede inicializar el entorno de dibujo Canvas",
@@ -238,7 +240,13 @@
     "untranslatedHint": "Sin traducir (completa arriba a la derecha)",
     "translationPlaceholder": "Haz clic en \"Completar traducción\" arriba a la derecha o introduce chino manualmente...",
     "defaultEngine": "Google Translate por defecto; configura otras API en ajustes (solo local)",
-    "currentModeNoTranslate": "Modo actual: sin traducción, extrae el original y renderiza directamente"
+    "currentModeNoTranslate": "Modo actual: sin traducción, extrae el original y renderiza directamente",
+    "modelSwitched": "Modelo cambiado a \"{{model}}\"",
+    "recognizeAndTranslate": "Reconocer contenido y traducir automáticamente por segmentos",
+    "recognizeOriginal": "Reconocer contenido y renderizar el original directamente",
+    "retranslatingLabel": "Volviendo a traducir...",
+    "retryFail": "Reintento de traducción fallido: {{msg}}",
+    "networkError": "Error de red"
   },
   "preset": {
     "preset1": "Ejemplo 1: Publicación de módulo óptico láser (con $SIVE, $LITE)",

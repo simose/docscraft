@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Settings, Shield, Key, Globe, Check, X, Loader2, Sparkles, AlertCircle } from 'lucide-react';
 import { TranslationConfig, TranslationEngine } from '../types';
 import { saveTranslationConfig } from '../utils/translationStorage';
@@ -16,6 +17,7 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
   config,
   onUpdateConfig,
 }) => {
+  const { t } = useTranslation();
   const [engine, setEngine] = useState<TranslationEngine>(config.engine);
   const [openaiKey, setOpenaiKey] = useState(config.customSettings.openai.apiKey);
   const [openaiBaseUrl, setOpenaiBaseUrl] = useState(config.customSettings.openai.baseUrl);
@@ -82,16 +84,16 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        throw new Error(data.error || '测试失败');
+        throw new Error(data.error || t('toast.translateFail'));
       }
       setTestResult({
         ok: true,
-        msg: `测试成功 (${data.engine}): "${data.text}"`,
+        msg: t('translateSettings.testSuccess', { engine: data.engine, text: data.text }),
       });
     } catch (e: any) {
       setTestResult({
         ok: false,
-        msg: `测试失败: ${e.message}`,
+        msg: t('translateSettings.testFail', { msg: e.message }),
       });
     } finally {
       setTesting(false);
@@ -108,8 +110,8 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
               <Settings className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold text-gray-900">翻译引擎与 API 设置</h2>
-              <p className="text-[11px] text-gray-500">默认使用谷歌翻译，支持切换自定义 API</p>
+              <h2 className="text-sm font-bold text-gray-900">{t('translateSettings.title')}</h2>
+              <p className="text-[11px] text-gray-500">{t('translateSettings.subtitle')}</p>
             </div>
           </div>
           <button
@@ -126,14 +128,14 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
           <div className="p-3 bg-amber-50/70 border border-amber-200 rounded-xl flex items-start gap-2.5 text-amber-900 leading-relaxed">
             <Shield className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
             <div>
-              <span className="font-bold">隐私保护保证：</span>
-              您填写的任何 API Key 和接口地址只保存在当前浏览器的本地存储（<code className="bg-amber-100 px-1 rounded font-mono">localStorage</code>）中，绝不上报或存储在服务器。
+              <span className="font-bold">{t('translateSettings.privacyTitle')}</span>
+              {t('translateSettings.privacyBody')}
             </div>
           </div>
 
           {/* Engine Selector */}
           <div>
-            <label className="block font-semibold text-gray-700 mb-2">选择默认翻译服务引擎:</label>
+            <label className="block font-semibold text-gray-700 mb-2">{t('translateSettings.engineLabel')}</label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
@@ -146,11 +148,11 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
               >
                 <div className="flex items-center justify-between font-bold">
                   <span className="flex items-center gap-1.5">
-                    <Globe className="w-3.5 h-3.5 text-blue-600" /> 谷歌翻译 (Google)
+                    <Globe className="w-3.5 h-3.5 text-blue-600" /> {t('translateSettings.engineGoogle')}
                   </span>
-                  <span className="text-[10px] px-1.5 py-0.2 bg-blue-100 text-blue-700 rounded-full font-medium">默认</span>
+                  <span className="text-[10px] px-1.5 py-0.2 bg-blue-100 text-blue-700 rounded-full font-medium">{t('translateSettings.engineGoogleTag')}</span>
                 </div>
-                <span className="text-[11px] text-gray-500">免配置 Key · 快速地道 · 开箱即用</span>
+                <span className="text-[11px] text-gray-500">{t('translateSettings.engineGoogleDesc')}</span>
               </button>
 
               <button
@@ -163,9 +165,9 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
                 }`}
               >
                 <div className="font-bold flex items-center gap-1.5">
-                  <Key className="w-3.5 h-3.5 text-indigo-600" /> 自定义 API (OpenAI兼容)
+                  <Key className="w-3.5 h-3.5 text-indigo-600" /> {t('translateSettings.engineOpenai')}
                 </div>
-                <span className="text-[11px] text-gray-500">支持 DeepSeek, GPT-4o, 硅基流动等</span>
+                <span className="text-[11px] text-gray-500">{t('translateSettings.engineOpenaiDesc')}</span>
               </button>
 
               <button
@@ -178,9 +180,9 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
                 }`}
               >
                 <div className="font-bold flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-purple-600" /> DeepL 翻译 API
+                  <Sparkles className="w-3.5 h-3.5 text-purple-600" /> {t('translateSettings.engineDeepl')}
                 </div>
-                <span className="text-[11px] text-gray-500">高质量德法英汉专业翻译</span>
+                <span className="text-[11px] text-gray-500">{t('translateSettings.engineDeeplDesc')}</span>
               </button>
 
               <button
@@ -193,9 +195,9 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
                 }`}
               >
                 <div className="font-bold flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" /> 自定义 Gemini API
+                  <Sparkles className="w-3.5 h-3.5 text-emerald-600" /> {t('translateSettings.engineGemini')}
                 </div>
-                <span className="text-[11px] text-gray-500">使用您个人的 Google AI Key</span>
+                <span className="text-[11px] text-gray-500">{t('translateSettings.engineGeminiDesc')}</span>
               </button>
             </div>
           </div>
@@ -203,16 +205,16 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
           {/* Engine Config Fields */}
           {engine === 'google' && (
             <div className="p-3.5 bg-gray-50 rounded-xl border border-gray-200 text-gray-600">
-              <div className="font-medium text-gray-800 mb-1">已选择: 谷歌翻译 (Google Translate)</div>
-              <div>系统将自动调用 Google 翻译服务分段翻译推文内容，保留代码标签与原始排版，无需输入任何密钥。</div>
+              <div className="font-medium text-gray-800 mb-1">{t('translateSettings.selectedGoogle')}</div>
+              <div>{t('translateSettings.selectedGoogleDesc')}</div>
             </div>
           )}
 
           {engine === 'openai' && (
             <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
-              <div className="font-medium text-gray-800">自定义 OpenAI 兼容接口配置 (仅保存在本地)</div>
+              <div className="font-medium text-gray-800">{t('translateSettings.openaiConfig')}</div>
               <div>
-                <label className="block text-[11px] text-gray-600 mb-1">API Key *</label>
+                <label className="block text-[11px] text-gray-600 mb-1">{t('translateSettings.apiKeyStar')}</label>
                 <input
                   type="password"
                   value={openaiKey}
@@ -223,7 +225,7 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[11px] text-gray-600 mb-1">Base URL</label>
+                  <label className="block text-[11px] text-gray-600 mb-1">{t('translateSettings.baseUrl')}</label>
                   <input
                     type="text"
                     value={openaiBaseUrl}
@@ -233,7 +235,7 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-gray-600 mb-1">Model Name</label>
+                  <label className="block text-[11px] text-gray-600 mb-1">{t('translateSettings.modelName')}</label>
                   <input
                     type="text"
                     value={openaiModel}
@@ -248,9 +250,9 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
 
           {engine === 'deepl' && (
             <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
-              <div className="font-medium text-gray-800">DeepL 官方 API 配置 (仅保存在本地)</div>
+              <div className="font-medium text-gray-800">{t('translateSettings.deeplConfig')}</div>
               <div>
-                <label className="block text-[11px] text-gray-600 mb-1">DeepL Auth Key *</label>
+                <label className="block text-[11px] text-gray-600 mb-1">{t('translateSettings.deeplAuthKey')}</label>
                 <input
                   type="password"
                   value={deeplKey}
@@ -260,7 +262,7 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-gray-600 mb-1">密钥版本</label>
+                <label className="block text-[11px] text-gray-600 mb-1">{t('translateSettings.deeplKeyVersion')}</label>
                 <div className="flex items-center gap-3">
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <input
@@ -270,7 +272,7 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
                       onChange={() => setDeeplType('free')}
                       className="accent-blue-600"
                     />
-                    <span>Free 免费版 (后缀带 :fx)</span>
+                    <span>{t('translateSettings.deeplFreeTag')}</span>
                   </label>
                   <label className="flex items-center gap-1.5 cursor-pointer">
                     <input
@@ -280,7 +282,7 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
                       onChange={() => setDeeplType('pro')}
                       className="accent-blue-600"
                     />
-                    <span>Pro 付费版</span>
+                    <span>{t('translateSettings.deeplProTag')}</span>
                   </label>
                 </div>
               </div>
@@ -289,9 +291,9 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
 
           {engine === 'gemini' && (
             <div className="p-4 bg-gray-50 rounded-xl border border-gray-200 space-y-3">
-              <div className="font-medium text-gray-800">自定义 Google Gemini API (仅保存在本地)</div>
+              <div className="font-medium text-gray-800">{t('translateSettings.geminiConfig')}</div>
               <div>
-                <label className="block text-[11px] text-gray-600 mb-1">Gemini API Key</label>
+                <label className="block text-[11px] text-gray-600 mb-1">{t('translateSettings.geminiApiKey')}</label>
                 <input
                   type="password"
                   value={geminiKey}
@@ -299,7 +301,7 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
                   placeholder="AIzaSy..."
                   className="w-full px-3 py-1.5 bg-white border border-gray-200 rounded-lg font-mono focus:outline-none focus:border-blue-500"
                 />
-                <span className="text-[10px] text-gray-400 mt-1 block">若留空，则使用系统内置默认配置。</span>
+                <span className="text-[10px] text-gray-400 mt-1 block">{t('translateSettings.geminiHint')}</span>
               </div>
             </div>
           )}
@@ -313,7 +315,7 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
               className="text-xs text-blue-600 hover:text-blue-700 font-medium flex items-center gap-1 cursor-pointer disabled:opacity-50"
             >
               {testing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-              <span>测试当前翻译引擎连通性</span>
+              <span>{t('translateSettings.testEngine')}</span>
             </button>
 
             {testResult && (
@@ -342,14 +344,14 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
             onClick={onClose}
             className="px-4 py-1.5 text-gray-600 hover:bg-gray-200 rounded-lg transition-colors cursor-pointer"
           >
-            取消
+            {t('common.cancel')}
           </button>
           <button
             type="button"
             onClick={handleSave}
             className="px-5 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium shadow-xs cursor-pointer transition-colors"
           >
-            保存设置 (纯本地存储)
+            {t('translateSettings.saveLocal')}
           </button>
         </div>
       </div>
