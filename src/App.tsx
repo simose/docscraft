@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
   Sparkles,
@@ -17,6 +18,7 @@ import {
   Settings,
   Globe,
   Loader2,
+  Languages,
 } from 'lucide-react';
 import { TweetItem, TweetUnit, RenderMode, RecognizeResult, TranslationConfig, CardTheme, AppStyle } from './types';
 import { getBuiltinRawExample, parseTweetHtmlInput, extractTickers, formatCleanTime } from './utils/parser';
@@ -26,7 +28,7 @@ import { UrlRecognizeModal } from './components/UrlRecognizeModal';
 import { SystemSettingsModal } from './components/SystemSettingsModal';
 import { loadTranslationConfig, saveTranslationConfig } from './utils/translationStorage';
 import { CARD_THEMES } from './utils/themePresets';
-import { getLanguageName, getDefaultPreviewTweet, detectSystemLanguage } from './utils/languages';
+import { getLanguageName, getDefaultPreviewTweet, detectSystemLanguage, TARGET_LANGUAGES } from './utils/languages';
 
 /** 系统风格默认色卡（必有颜色，无「无色」项）；须与 index.css :root 的 --app-accent 一致 */
 const DEFAULT_APP_ACCENT = '#6366f1';
@@ -137,6 +139,23 @@ export default function App() {
   };
 
   const [isExtractingUrl, setIsExtractingUrl] = useState<boolean>(false);
+  const [isTranslatingInput, setIsTranslatingInput] = useState<boolean>(false);
+  const [targetLangOpen, setTargetLangOpen] = useState<boolean>(false);
+  const [targetLangPos, setTargetLangPos] = useState<{ top: number; left: number } | null>(null);
+  const targetLangBtnRef = useRef<HTMLButtonElement | null>(null);
+
+  // 打开目标语言弹层：用 portal 渲染到 body（避开玻璃拟态 section 的 stacking context 遮挡）
+  const openTargetLang = () => {
+    const el = targetLangBtnRef.current;
+    if (el) {
+      const r = el.getBoundingClientRect();
+      const width = 224; // w-56
+      const left = Math.min(r.left, window.innerWidth - width - 8);
+      setTargetLangPos({ top: r.bottom + 8, left: Math.max(8, left) });
+    }
+    setTargetLangOpen(true);
+  };
+  const autoExtractTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Extract from HTML textarea or auto-recognize URL
   const handleExtractFromTextarea = async (htmlContent = srcHtml) => {
@@ -201,6 +220,110 @@ export default function App() {
 
     setTweets(items);
     showToast(t('toast.extractedTweets', { count: items.length }));
+  };
+
+  // 输入变化时防抖自动触发「提取并渲染」；程序化 setSrcHtml 不会触发 onChange，故不会死循环
+  const handleSrcChange = (value: string) => {
+    setSrcHtml(value);
+    if (autoExtractTimer.current) clearTimeout(autoExtractTimer.current);
+    const trimmed = value.trim();
+    if (!trimmed) {
+      setErrorMessage('');
+      return;
+    }
+    autoExtractTimer.current = setTimeout(() => {
+      handleExtractFromTextarea(value);
+    }, 600);
+  };
+
+  // 目标语言选择（Panel ② 左侧按钮）：更新并持久化到 translationConfig
+  const handleSelectTargetLang = (code: string) => {
+    handleUpdateTranslationConfig({ ...translationConfig, targetLanguage: code });
+    setTargetLangOpen(false);
+  };
+
+  // Panel ①「翻译」按钮：将输入的地址或内容翻译为目标语言
+  const handleTranslateInput = async () => {
+    const content = srcHtml.trim();
+    if (!content) {
+      setErrorMessage(t('error.emptyInput'));
+      showToast(t('error.emptyInput'), true);
+      return;
+    }
+    setIsTranslatingInput(true);
+    setErrorMessage('');
+    try {
+      const isUrl =
+        /^https?:\/\/\S+$/i.test(content) ||
+        (content.startsWith('http') && !content.includes('<') && !content.includes('\n'));
+
+      if (isUrl) {
+        const res = await fetch('/api/recognize-and-translate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            url: content,
+            enableTranslation: true,
+            targetLanguage: translationConfig.targetLanguage || 'zh-CN',
+            engine: translationConfig.engine,
+            customSettings: translationConfig.customSettings,
+          }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.error || t('url.errorGeneric'));
+        }
+        handleApplyRecognizeResult(json.data, 'both');
+        showToast(t('toast.recognizeSuccess'));
+      } else {
+        const res = parseTweetHtmlInput(content);
+        if (!res.ok || res.tweets.length === 0) {
+          setErrorMessage(res.error || t('error.noTweet'));
+          showToast(res.error || t('error.noTweet'), true);
+          return;
+        }
+        const units = res.tweets.flat();
+        const sources = units.map((u) => u.en || u.zh).filter((s) => s.trim().length > 0);
+        if (sources.length === 0) {
+          setErrorMessage(t('error.noTweet'));
+          showToast(t('error.noTweet'), true);
+          return;
+        }
+        const tRes = await fetch('/api/translate-text', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            texts: sources,
+            targetLanguage: translationConfig.targetLanguage || 'zh-CN',
+            engine: translationConfig.engine,
+            customSettings: translationConfig.customSettings,
+          }),
+        });
+        const tData = await tRes.json();
+        const translations: string[] =
+          tData.translations && Array.isArray(tData.translations) ? tData.translations : [];
+        const translatedUnits: TweetUnit[] = units.map((u, idx) => {
+          const src = u.en || u.zh;
+          const zh = translations[idx] || '';
+          return { id: u.id || `tr-u-${idx}-${Date.now()}`, en: src, zh };
+        });
+        const newItem: TweetItem = {
+          id: `translated-input-${Date.now()}`,
+          author: { name: name || '', handle: handle || '', time: time || '' },
+          units: translatedUnits,
+          tickers: extractTickers(translatedUnits),
+        };
+        setTweets([newItem]);
+        setMode('both');
+        setShowHead(!!(name || handle || time));
+        showToast(t('toast.translatedUnits', { count: translatedUnits.length }));
+      }
+    } catch (err: any) {
+      setErrorMessage(err.message || t('toast.translateFail'));
+      showToast(err.message || t('toast.translateFail'), true);
+    } finally {
+      setIsTranslatingInput(false);
+    }
   };
 
   // Load built-in example (Twitter HTML)
@@ -446,6 +569,30 @@ export default function App() {
     );
   }, [name, handle, time]);
 
+  // 目标语言弹层：随滚动/缩放重新定位，Escape 关闭（portal 渲染在 body 层级）
+  useEffect(() => {
+    if (!targetLangOpen) return;
+    const update = () => {
+      const el = targetLangBtnRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const width = 224;
+      const left = Math.min(r.left, window.innerWidth - width - 8);
+      setTargetLangPos({ top: r.bottom + 8, left: Math.max(8, left) });
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setTargetLangOpen(false);
+    };
+    window.addEventListener('scroll', update, true);
+    window.addEventListener('resize', update);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('scroll', update, true);
+      window.removeEventListener('resize', update);
+      window.removeEventListener('keydown', onKey);
+    };
+  }, [targetLangOpen]);
+
   const totalUnits = tweets.reduce((acc, t) => acc + t.units.length, 0);
 
   const getEngineShortName = () => {
@@ -467,10 +614,11 @@ export default function App() {
       {/* Top Sticky Header */}
       <header className="app-panel sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-[#e3e8ee] px-3.5 sm:px-6 py-2.5 sm:py-3.5 flex items-center justify-between shadow-2xs">
         <div className="flex items-center gap-2.5">
-          <div className="w-7 h-7 rounded-lg bg-linear-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black text-sm shadow-sm shrink-0">
-            文
-          </div>
-          <h1 className="text-sm sm:text-base font-bold text-gray-900 tracking-tight">{t('header.title')}</h1>
+          <img
+            src="/docscraft.png"
+            alt="docscraft"
+            className="w-8 h-8 rounded-lg object-cover shadow-sm shrink-0"
+          />
         </div>
 
         {/* Header Right Actions */}
@@ -524,7 +672,7 @@ export default function App() {
 
           <textarea
             value={srcHtml}
-            onChange={(e) => setSrcHtml(e.target.value)}
+            onChange={(e) => handleSrcChange(e.target.value)}
             spellCheck={false}
             placeholder={t('input.placeholder')}
             className="w-full min-h-[120px] sm:min-h-[140px] p-3 sm:p-3.5 border border-[#e3e8ee] rounded-xl text-sm sm:text-xs font-mono leading-relaxed bg-[#fbfcfe] text-[#333] focus:outline-none focus:border-blue-500 focus:bg-white resize-y transition-colors"
@@ -548,6 +696,25 @@ export default function App() {
                   <>
                     <BookOpen className="w-3.5 h-3.5" />
                     <span>{t('input.extract')}</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={isTranslatingInput || isExtractingUrl}
+                onClick={handleTranslateInput}
+                className="app-btn flex-1 sm:flex-initial px-4 py-2.5 sm:py-2 rounded-xl sm:rounded-lg bg-white border border-blue-200 hover:bg-blue-50 active:scale-[0.98] disabled:opacity-60 text-blue-600 text-xs font-semibold transition-all cursor-pointer flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[36px]"
+              >
+                {isTranslatingInput ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    <span>{t('input.translating')}</span>
+                  </>
+                ) : (
+                  <>
+                    <Languages className="w-3.5 h-3.5" />
+                    <span>{t('input.translate')}</span>
                   </>
                 )}
               </button>
@@ -582,6 +749,53 @@ export default function App() {
 
           {/* Controls row: Mode & Header Toggle */}
           <div className="flex items-center justify-between flex-wrap gap-2.5 pt-1">
+            {/* Target language selector (left) */}
+            <div className="relative">
+              <button
+                ref={targetLangBtnRef}
+                type="button"
+                onClick={() => (targetLangOpen ? setTargetLangOpen(false) : openTargetLang())}
+                className="app-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl sm:rounded-lg bg-white border border-gray-200 hover:bg-gray-50 active:scale-[0.98] text-gray-700 text-xs font-medium transition-all cursor-pointer min-h-[36px] shadow-2xs"
+              >
+                <Globe className="w-3.5 h-3.5 text-blue-600" />
+                <span className="text-[#6b7686]">{t('render.targetLang')}</span>
+                <span className="font-semibold text-gray-800">{getLanguageName(translationConfig.targetLanguage || 'zh-CN')}</span>
+                <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform ${targetLangOpen ? 'rotate-180' : ''}`} />
+              </button>
+            </div>
+
+            {targetLangOpen && targetLangPos && createPortal(
+              <>
+                <div className="fixed inset-0 z-[999]" onClick={() => setTargetLangOpen(false)} />
+                <div
+                  style={{ top: targetLangPos.top, left: targetLangPos.left }}
+                  className="fixed z-[1000] w-56 max-h-72 overflow-y-auto rounded-xl border border-gray-200 bg-white shadow-lg p-1.5 space-y-0.5"
+                >
+                  <div className="px-2 py-1 text-[11px] font-bold text-gray-400">{t('render.targetLangPopover')}</div>
+                  {TARGET_LANGUAGES.map((lang) => {
+                    const sel = (translationConfig.targetLanguage || 'zh-CN') === lang.code;
+                    return (
+                      <button
+                        key={lang.code}
+                        type="button"
+                        onClick={() => handleSelectTargetLang(lang.code)}
+                        className={`w-full flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg text-left transition-colors cursor-pointer ${
+                          sel ? 'bg-blue-50 text-blue-700 font-semibold' : 'text-gray-700 hover:bg-gray-50'
+                        }`}
+                      >
+                        <span className="flex flex-col">
+                          <span className="text-xs font-medium">{lang.name}</span>
+                          <span className="text-[10px] text-gray-400">{lang.nativeName}</span>
+                        </span>
+                        {sel && <Check className="w-3.5 h-3.5 text-blue-600 shrink-0" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>,
+              document.body
+            )}
+
             <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
               <span className="text-xs font-medium text-[#6b7686] shrink-0">{t('render.modeLabel')}</span>
               <div className="app-segmented inline-flex bg-[#eef1f5] rounded-xl p-1 gap-1 text-xs w-full sm:w-auto">

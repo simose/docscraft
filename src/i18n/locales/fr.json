@@ -11,7 +11,7 @@
   "header": {
     "title": "Docscraft",
     "systemSettings": "Paramètres système",
-    "systemSettingsDesc": "Préréglages de style visuel des cartes, langue de traduction, moteur et API de traduction"
+    "systemSettingsDesc": "Préréglages de thème, moteur de traduction et configuration API"
   },
   "input": {
     "title": "Contenu source et URL de médias",
@@ -19,7 +19,9 @@
     "placeholder": "Saisissez une URL de publication (X/Twitter, Reddit, etc.), du code HTML de tweet ou du texte Markdown, puis cliquez sur « Extraire et rendre » pour une détection et traduction en un clic…",
     "extract": "Extraire et rendre",
     "recognizing": "Détection et traduction automatiques...",
-    "clear": "Effacer"
+    "clear": "Effacer",
+    "translate": "Traduire",
+    "translating": "Traduction..."
   },
   "render": {
     "title": "Rendu et traduction",
@@ -44,7 +46,9 @@
     "translationLabel": "Traduction (laisser vide pour afficher l'original seul) :",
     "retranslate": "Re-traduire",
     "fillTranslate": "Compléter la traduction",
-    "translationPlaceholder": "Saisissez la traduction ici, ou cliquez sur « Traduire » en haut à droite pour la générer..."
+    "translationPlaceholder": "Saisissez la traduction ici, ou cliquez sur « Traduire » en haut à droite pour la générer...",
+    "targetLang": "Langue cible",
+    "targetLangPopover": "Choisir la langue cible"
   },
   "preview": {
     "title": "Aperçu et export",

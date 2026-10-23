@@ -11,7 +11,7 @@
   "header": {
     "title": "Docscraft",
     "systemSettings": "システム設定",
-    "systemSettingsDesc": "カード視覚スタイルのプリセット、翻訳対象言語、翻訳エンジンとAPI設定"
+    "systemSettingsDesc": "カード視覚スタイル・翻訳エンジン・API 設定"
   },
   "input": {
     "title": "元のコンテンツとメディアURL",
@@ -19,7 +19,9 @@
     "placeholder": "投稿URL（X/Twitter、Reddit等）、ツイートHTMLソース、またはMarkdownテキストを入力し、「抽出してレンダリング」をクリックするとワンクリックで認識・翻訳されます…",
     "extract": "抽出してレンダリング",
     "recognizing": "自動認識・翻訳中...",
-    "clear": "クリア"
+    "clear": "クリア",
+    "translate": "翻訳",
+    "translating": "翻訳中..."
   },
   "render": {
     "title": "レンダリングと翻訳",
@@ -44,7 +46,9 @@
     "translationLabel": "翻訳（空欄の場合は原文のみ表示）：",
     "retranslate": "再翻訳",
     "fillTranslate": "翻訳を補完",
-    "translationPlaceholder": "ここに翻訳を入力、または右上の「翻訳」で自動生成..."
+    "translationPlaceholder": "ここに翻訳を入力、または右上の「翻訳」で自動生成...",
+    "targetLang": "翻訳先言語",
+    "targetLangPopover": "翻訳先言語を選択"
   },
   "preview": {
     "title": "プレビューと書き出し",

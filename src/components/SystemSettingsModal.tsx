@@ -4,21 +4,18 @@ import {
   Settings,
   Shield,
   Key,
-  Globe,
   Check,
   X,
   Loader2,
   Sparkles,
   AlertCircle,
   Palette,
-  Laptop,
-  Languages,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
 import { TranslationConfig, TranslationEngine, CardTheme, AppStyle } from '../types';
 import { CARD_THEMES } from '../utils/themePresets';
-import { TARGET_LANGUAGES, detectSystemLanguage, getLanguageName, getDefaultPreviewTweet } from '../utils/languages';
+import { getDefaultPreviewTweet } from '../utils/languages';
 import { saveTranslationConfig } from '../utils/translationStorage';
 
 interface SystemSettingsModalProps {
@@ -75,12 +72,6 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
   // Theme state
   const [selectedTheme, setSelectedTheme] = useState<CardTheme>(currentTheme);
 
-  // Target Language state
-  const systemLang = detectSystemLanguage();
-  const [targetLanguage, setTargetLanguage] = useState<string>(
-    config.targetLanguage || systemLang.code
-  );
-
   // Engine state
   const [engine, setEngine] = useState<TranslationEngine>(config.engine);
   const [openaiKey, setOpenaiKey] = useState(config.customSettings.openai.apiKey);
@@ -91,14 +82,13 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
   const [geminiKey, setGeminiKey] = useState(config.customSettings.gemini.apiKey);
 
   // Accordion state: default null (all closed)
-  const [expandedSection, setExpandedSection] = useState<'appstyle' | 'theme' | 'language' | 'api' | null>(null);
+  const [expandedSection, setExpandedSection] = useState<'appstyle' | 'theme' | 'api' | null>(null);
 
   // Reset to all closed whenever modal opens
   useEffect(() => {
     if (isOpen) {
       setExpandedSection(null);
       setSelectedTheme(currentTheme);
-      setTargetLanguage(config.targetLanguage || detectSystemLanguage().code);
       setEngine(config.engine);
       setOpenaiKey(config.customSettings.openai.apiKey);
       setOpenaiBaseUrl(config.customSettings.openai.baseUrl);
@@ -118,9 +108,9 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
 
   // 与渲染预览、导出共用同一份默认卡片数据源；
   // 设置内的「卡片视觉风格」预览跟随当前选择的翻译目标语言（targetLanguage）变化
-  const previewTweet = getDefaultPreviewTweet(targetLanguage);
+  const previewTweet = getDefaultPreviewTweet(config.targetLanguage || 'zh-CN');
 
-  const handleToggleSection = (sec: 'appstyle' | 'theme' | 'language' | 'api') => {
+  const handleToggleSection = (sec: 'appstyle' | 'theme' | 'api') => {
     setExpandedSection(expandedSection === sec ? null : sec);
   };
 
@@ -128,7 +118,6 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
     const updated: TranslationConfig = {
       ...config,
       engine,
-      targetLanguage,
       customSettings: {
         openai: {
           apiKey: openaiKey.trim(),
@@ -161,7 +150,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
         body: JSON.stringify({
           text: sample,
           engine,
-          targetLanguage,
+          targetLanguage: config.targetLanguage || 'zh-CN',
           customSettings: {
             openai: {
               apiKey: openaiKey.trim(),
@@ -449,98 +438,6 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
                       </div>
                     );
                   })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 栏目 ②: 母语与目标语言 */}
-          <div className="app-row border border-gray-200 rounded-2xl overflow-hidden bg-white shadow-2xs transition-all">
-            <button
-              type="button"
-              onClick={() => handleToggleSection('language')}
-              className="w-full px-4 py-3.5 flex items-center justify-between bg-[#fbfcfe] hover:bg-gray-50/80 transition-colors cursor-pointer text-left select-none"
-            >
-              <div className="flex items-center gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-                  <Languages className="w-4 h-4" />
-                </div>
-                <div>
-                  <div className="font-bold text-gray-900 text-xs">{t('settings.sectionLanguage')}</div>
-                  <div className="text-[11px] text-gray-500 mt-0.5">
-                    {t('settings.languageTarget')}{getLanguageName(targetLanguage)}
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="text-[11px] text-blue-600 font-semibold hidden sm:inline">
-                  {getLanguageName(targetLanguage)}
-                </span>
-                {expandedSection === 'language' ? (
-                  <ChevronUp className="w-4 h-4 text-gray-400" />
-                ) : (
-                  <ChevronDown className="w-4 h-4 text-gray-400" />
-                )}
-              </div>
-            </button>
-
-            {/* Section 2 Expanded Content */}
-            {expandedSection === 'language' && (
-              <div className="p-3.5 sm:p-4 border-t border-gray-100 space-y-3.5 bg-white animate-in fade-in duration-100">
-                {/* Native System Language */}
-                <div className="p-3 bg-gray-50 border border-gray-200 rounded-xl flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2 text-gray-700">
-                    <Laptop className="w-4 h-4 text-gray-500 shrink-0" />
-                    <span>{t('settings.systemNative')}</span>
-                    <strong className="text-gray-900">{systemLang.label}</strong>
-                  </div>
-                  <span className="text-[10px] text-gray-400 font-mono">
-                    {systemLang.code}
-                  </span>
-                </div>
-
-                {/* Target Language Grid */}
-                <div className="space-y-1.5">
-                  <label className="text-xs font-bold text-gray-800">
-                    {t('settings.chooseTarget')}
-                  </label>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                    {TARGET_LANGUAGES.map((lang) => {
-                      const isSelected = targetLanguage === lang.code;
-                      const isSystem = systemLang.code === lang.code;
-
-                      return (
-                        <button
-                          key={lang.code}
-                          type="button"
-                          onClick={() => {
-                            setTargetLanguage(lang.code);
-                            onUpdateConfig({
-                              ...config,
-                              targetLanguage: lang.code,
-                            });
-                          }}
-                          className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex flex-col gap-0.5 relative active:scale-[0.98] ${
-                            isSelected
-                              ? 'border-blue-600 bg-blue-50 text-blue-900 font-semibold ring-2 ring-blue-100 shadow-2xs'
-                              : 'border-gray-200 hover:border-gray-300 bg-white text-gray-700'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-bold">{lang.name}</span>
-                            {isSystem && (
-                              <span className="text-[9.5px] bg-blue-100 text-blue-700 px-1.5 py-0.2 rounded font-medium">
-                                {t('common.default')}
-                              </span>
-                            )}
-                          </div>
-                          <span className="text-[10px] text-gray-400">
-                            {lang.nativeName}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
                 </div>
               </div>
             )}

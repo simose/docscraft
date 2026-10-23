@@ -11,7 +11,7 @@
   "header": {
     "title": "Docscraft",
     "systemSettings": "Systemeinstellungen",
-    "systemSettingsDesc": "Kartenvoreinstellungen, Übersetzungszielsprache, Übersetzungs-Engine und API"
+    "systemSettingsDesc": "Karten-Design-Voreinstellungen, Übersetzungs-Engine & API-Konfiguration"
   },
   "input": {
     "title": "Ursprungsinhalt und Medien-URL",
@@ -19,7 +19,9 @@
     "placeholder": "Geben Sie eine Beitrags-URL (X/Twitter, Reddit usw.), Tweet-HTML-Quelle oder Markdown-Text ein und klicken Sie auf „Extrahieren & Rendern“ für die Erkennung und Übersetzung mit einem Klick…",
     "extract": "Extrahieren & Rendern",
     "recognizing": "Automatische Erkennung & Übersetzung...",
-    "clear": "Leeren"
+    "clear": "Leeren",
+    "translate": "Übersetzen",
+    "translating": "Übersetze..."
   },
   "render": {
     "title": "Rendern und übersetzen",
@@ -44,7 +46,9 @@
     "translationLabel": "Übersetzung (leer lassen für nur Original):",
     "retranslate": "Erneut übersetzen",
     "fillTranslate": "Übersetzung vervollständigen",
-    "translationPlaceholder": "Übersetzung hier eingeben oder oben rechts auf „Übersetzen“ klicken..."
+    "translationPlaceholder": "Übersetzung hier eingeben oder oben rechts auf „Übersetzen“ klicken...",
+    "targetLang": "Zielsprache",
+    "targetLangPopover": "Zielsprache auswählen"
   },
   "preview": {
     "title": "Vorschau und Export",

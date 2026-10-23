@@ -11,7 +11,7 @@
   "header": {
     "title": "Docscraft",
     "systemSettings": "Configuración del sistema",
-    "systemSettingsDesc": "Ajustes de estilo visual de tarjeta, idioma de traducción, motor de traducción y API"
+    "systemSettingsDesc": "Ajustes de tema de tarjeta, motor de traducción y API"
   },
   "input": {
     "title": "Contenido original y URL de medios",
@@ -19,7 +19,9 @@
     "placeholder": "Introduce una URL de publicación (X/Twitter, Reddit, etc.), código HTML del tuit o texto Markdown, luego haz clic en \"Extraer y renderizar\" para detectar y traducir con un clic…",
     "extract": "Extraer y renderizar",
     "recognizing": "Detección y traducción automáticas...",
-    "clear": "Limpiar"
+    "clear": "Limpiar",
+    "translate": "Traducir",
+    "translating": "Traduciendo..."
   },
   "render": {
     "title": "Renderizar y traducir",
@@ -44,7 +46,9 @@
     "translationLabel": "Traducción (dejar vacío para mostrar solo original):",
     "retranslate": "Volver a traducir",
     "fillTranslate": "Completar traducción",
-    "translationPlaceholder": "Introduce la traducción aquí, o haz clic en \"Traducir\" arriba a la derecha para generarla..."
+    "translationPlaceholder": "Introduce la traducción aquí, o haz clic en \"Traducir\" arriba a la derecha para generarla...",
+    "targetLang": "Idioma destino",
+    "targetLangPopover": "Seleccionar idioma destino"
   },
   "preview": {
     "title": "Vista previa y exportación",

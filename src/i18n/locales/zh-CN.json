@@ -11,7 +11,7 @@
   "header": {
     "title": "图文直出",
     "systemSettings": "系统设置",
-    "systemSettingsDesc": "卡片视觉风格预设、翻译目标语言、翻译引擎与 API 配置"
+    "systemSettingsDesc": "卡片视觉风格预设、翻译引擎与 API 配置"
   },
   "input": {
     "title": "原始内容与图文地址",
@@ -19,7 +19,9 @@
     "placeholder": "在此输入图文网址（X/Twitter、Reddit等）、推文 HTML 源码或 Markdown 文本，点击「提取并渲染」即可一键识别与翻译…",
     "extract": "提取并渲染",
     "recognizing": "自动识别翻译中...",
-    "clear": "清空"
+    "clear": "清空",
+    "translate": "翻译",
+    "translating": "翻译中..."
   },
   "render": {
     "title": "推文渲染与翻译",
@@ -44,7 +46,9 @@
     "translationLabel": "中文翻译 (留空则仅显示原文):",
     "retranslate": "重新翻译",
     "fillTranslate": "补全翻译",
-    "translationPlaceholder": "在此输入中文翻译，或点击右上角「翻译」自动生成..."
+    "translationPlaceholder": "在此输入中文翻译，或点击右上角「翻译」自动生成...",
+    "targetLang": "目标语言",
+    "targetLangPopover": "选择翻译目标语言"
   },
   "preview": {
     "title": "渲染预览与导出",

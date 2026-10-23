@@ -11,7 +11,7 @@
   "header": {
     "title": "Docscraft",
     "systemSettings": "System Settings",
-    "systemSettingsDesc": "Card visual style presets, translation target language, translation engine & API config"
+    "systemSettingsDesc": "Card theme presets, translation engine & API configuration"
   },
   "input": {
     "title": "Source Content & Media URL",
@@ -19,7 +19,9 @@
     "placeholder": "Enter a post URL (X/Twitter, Reddit, etc.), tweet HTML source, or Markdown text, then click \"Extract & Render\" for one-click detection and translation…",
     "extract": "Extract & Render",
     "recognizing": "Auto-detecting & translating...",
-    "clear": "Clear"
+    "clear": "Clear",
+    "translate": "Translate",
+    "translating": "Translating..."
   },
   "render": {
     "title": "Render & Translate",
@@ -44,7 +46,9 @@
     "translationLabel": "Translation (leave empty to show original only):",
     "retranslate": "Re-translate",
     "fillTranslate": "Fill translation",
-    "translationPlaceholder": "Enter translation here, or click \"Translate\" at top-right to auto-generate..."
+    "translationPlaceholder": "Enter translation here, or click \"Translate\" at top-right to auto-generate...",
+    "targetLang": "Target language",
+    "targetLangPopover": "Select target language"
   },
   "preview": {
     "title": "Preview & Export",
