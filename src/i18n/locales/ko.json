@@ -26,10 +26,10 @@
   "render": {
     "title": "렌더링 및 번역",
     "modeLabel": "텍스트 스타일",
-    "modeBoth": "번역 대조",
-    "modeEn": "원문만",
-    "modeZh": "번역만",
-    "showHead": "게시물 헤더 표시(이름/핸들/시간)",
+    "modeBoth": "기본",
+    "modeEn": "원문",
+    "modeZh": "번역",
+    "showHead": "게시물 헤더 표시",
     "authorNickname": "이름",
     "authorHandle": "핸들",
     "authorTime": "시간",
@@ -47,7 +47,7 @@
     "retranslate": "다시 번역",
     "fillTranslate": "번역 채우기",
     "translationPlaceholder": "여기에 번역을 입력하거나 우측 상단의 \"번역\"을 클릭해 자동 생성...",
-    "targetLang": "번역 대상 언어",
+    "targetLang": "",
     "targetLangPopover": "번역 대상 언어 선택"
   },
   "preview": {

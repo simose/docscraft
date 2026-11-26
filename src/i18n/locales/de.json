@@ -26,10 +26,10 @@
   "render": {
     "title": "Rendern und übersetzen",
     "modeLabel": "Textstil",
-    "modeBoth": "Zweisprachig",
-    "modeEn": "Nur Original",
-    "modeZh": "Nur Übersetzung",
-    "showHead": "Beitragskopf anzeigen (Name / Handle / Zeit)",
+    "modeBoth": "Standard",
+    "modeEn": "Original",
+    "modeZh": "Übersetzung",
+    "showHead": "Beitragskopf anzeigen",
     "authorNickname": "Name",
     "authorHandle": "Handle",
     "authorTime": "Zeit",
@@ -47,7 +47,7 @@
     "retranslate": "Erneut übersetzen",
     "fillTranslate": "Übersetzung vervollständigen",
     "translationPlaceholder": "Übersetzung hier eingeben oder oben rechts auf „Übersetzen“ klicken...",
-    "targetLang": "Zielsprache",
+    "targetLang": "",
     "targetLangPopover": "Zielsprache auswählen"
   },
   "preview": {

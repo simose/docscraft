@@ -40,6 +40,17 @@ export default function App() {
   // Input HTML state (empty by default, no example content)
   const [srcHtml, setSrcHtml] = useState<string>('');
 
+  // 默认展示态：textarea 为非编辑置灰展示模式，点击后进入可编辑态
+  const [isEditingInput, setIsEditingInput] = useState<boolean>(false);
+  const defaultDisplayCopy = getDefaultPreviewTweet(detectSystemLanguage().code).units[0]?.en || '推文（识别并翻译）与 Markdown 文档渲染为图片';
+  // When user enters editing mode: clear the display text and make textarea fully editable
+  const enterEditMode = () => {
+    if (!isEditingInput) {
+      setIsEditingInput(true);
+      setSrcHtml(''); // Start fresh, don't carry over the display-only hint text
+    }
+  };
+
   // Render options state
   const [mode, setMode] = useState<RenderMode>('both');
   const [cardTheme, setCardTheme] = useState<CardTheme>(() => {
@@ -172,7 +183,7 @@ export default function App() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             url: trimmed,
-            enableTranslation: translationConfig.enableTranslation,
+            enableTranslation: true,
             targetLanguage: translationConfig.targetLanguage || 'zh-CN',
             engine: translationConfig.engine,
             customSettings: translationConfig.customSettings,
@@ -182,7 +193,7 @@ export default function App() {
         if (!res.ok || !json.success) {
           throw new Error(json.error || t('url.errorGeneric'));
         }
-        handleApplyRecognizeResult(json.data, translationConfig.enableTranslation ? 'both' : 'en');
+        handleApplyRecognizeResult(json.data, 'both');
         showToast(t('toast.recognizeSuccess'));
       } catch (err: any) {
         setErrorMessage(err.message || t('toast.recognizeFail'));
@@ -354,12 +365,14 @@ export default function App() {
   // Clear all
   const handleClear = () => {
     setSrcHtml('');
+    setIsEditingInput(false);  // back to display mode
     setTweets([]);
     setName('');
     setHandle('');
     setTime('');
     setShowHead(false);
-    setErrorMessage(t('toast.cleared'));
+    setErrorMessage('');
+    showToast(t('toast.cleared'));
   };
 
   // Apply result from URL AI recognition
@@ -413,10 +426,6 @@ export default function App() {
       showToast(t('toast.extractedUnits', { count: units.length }));
     }
   };
-
-  const defaultPreviewTweet = getDefaultPreviewTweet(detectSystemLanguage().code);
-
-  const activeCards = tweets.length > 0 ? tweets : [defaultPreviewTweet];
 
   // Export card to PNG
   const handleExportPNG = (index: number) => {
@@ -548,13 +557,11 @@ export default function App() {
     });
   };
 
-  // Auto extract on initial mount：预填系统语言对应的默认说明文案（渲染卡片 + 写入输入框）
-  useEffect(() => {
-    setSrcHtml(builtinExample);
-    handleExtractFromTextarea(builtinExample);
-  }, []);
+  // Default preview card always shows the system-language hint copy;
+  // the textarea starts in display-only mode (no auto-extract on mount).
+  const defaultPreviewTweet = getDefaultPreviewTweet(detectSystemLanguage().code);
 
-  // Update tweet author when fields change
+  const activeCards = tweets.length > 0 ? tweets : [defaultPreviewTweet];
   useEffect(() => {
     setTweets((prev) =>
       prev.map((t) => ({
@@ -671,11 +678,19 @@ export default function App() {
           </div>
 
           <textarea
-            value={srcHtml}
-            onChange={(e) => handleSrcChange(e.target.value)}
+            value={isEditingInput ? srcHtml : srcHtml || defaultDisplayCopy}
+            onChange={(e) => {
+              if (!isEditingInput) return; // In display mode, ignore edits
+              handleSrcChange(e.target.value);
+            }}
+            onClick={isEditingInput ? undefined : enterEditMode}
+            onFocus={isEditingInput ? undefined : enterEditMode}
+            readOnly={!isEditingInput}
             spellCheck={false}
-            placeholder={t('input.placeholder')}
-            className="w-full min-h-[120px] sm:min-h-[140px] p-3 sm:p-3.5 border border-[#e3e8ee] rounded-xl text-sm sm:text-xs font-mono leading-relaxed bg-[#fbfcfe] text-[#333] focus:outline-none focus:border-blue-500 focus:bg-white resize-y transition-colors"
+            placeholder={isEditingInput ? t('input.placeholder') : ''}
+            className={`w-full min-h-[120px] sm:min-h-[140px] p-3 sm:p-3.5 border border-[#e3e8ee] rounded-xl text-sm sm:text-xs font-mono leading-relaxed bg-[#fbfcfe] focus:outline-none focus:border-blue-500 focus:bg-white resize-y transition-colors ${
+              isEditingInput ? 'text-[#333]' : 'text-gray-400 cursor-pointer'
+            }`}
           />
 
           {/* Action Button Row */}
@@ -747,9 +762,10 @@ export default function App() {
             </div>
           </div>
 
-          {/* Controls row: Mode & Header Toggle */}
+          {/* Controls row: Target Lang | Mode | Head Toggle | Editor Toggle */}
           <div className="flex items-center justify-between flex-wrap gap-2.5 pt-1">
             {/* Target language selector (left) */}
+            <div className="flex items-center gap-2 flex-wrap">
             <div className="relative">
               <button
                 ref={targetLangBtnRef}
@@ -758,7 +774,6 @@ export default function App() {
                 className="app-btn flex items-center gap-1.5 px-3 py-1.5 rounded-xl sm:rounded-lg bg-white border border-gray-200 hover:bg-gray-50 active:scale-[0.98] text-gray-700 text-xs font-medium transition-all cursor-pointer min-h-[36px] shadow-2xs"
               >
                 <Globe className="w-3.5 h-3.5 text-blue-600" />
-                <span className="text-[#6b7686]">{t('render.targetLang')}</span>
                 <span className="font-semibold text-gray-800">{getLanguageName(translationConfig.targetLanguage || 'zh-CN')}</span>
                 <ChevronDown className={`w-3.5 h-3.5 text-gray-400 transition-transform ${targetLangOpen ? 'rotate-180' : ''}`} />
               </button>
@@ -796,40 +811,38 @@ export default function App() {
               document.body
             )}
 
-            <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
-              <span className="text-xs font-medium text-[#6b7686] shrink-0">{t('render.modeLabel')}</span>
-              <div className="app-segmented inline-flex bg-[#eef1f5] rounded-xl p-1 gap-1 text-xs w-full sm:w-auto">
-                <button
-                  type="button"
-                  onClick={() => setMode('both')}
-                  aria-pressed={mode === 'both'}
-                  className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all cursor-pointer text-center ${
-                    mode === 'both' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
+            {/* Mode selector */}
+            <div className="app-segmented inline-flex bg-[#eef1f5] rounded-xl p-1 gap-1 text-xs">
+              <button
+                type="button"
+                onClick={() => setMode('both')}
+                aria-pressed={mode === 'both'}
+                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all cursor-pointer text-center ${
+                  mode === 'both' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
+                }`}
+              >
+                {t('render.modeBoth')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('en')}
+                aria-pressed={mode === 'en'}
+                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all cursor-pointer text-center ${
+                    mode === 'en' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
                   }`}
-                >
-                  {t('render.modeBoth')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMode('en')}
-                  aria-pressed={mode === 'en'}
-                  className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all cursor-pointer text-center ${
-                      mode === 'en' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
-                    }`}
-                  >
-                    {t('render.modeEn')}
-                  </button>
-                <button
-                  type="button"
-                  onClick={() => setMode('zh')}
-                  aria-pressed={mode === 'zh'}
-                  className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all cursor-pointer text-center ${
-                      mode === 'zh' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
-                    }`}
-                  >
-                    {t('render.modeZh')}
-                  </button>
-              </div>
+              >
+                {t('render.modeEn')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMode('zh')}
+                aria-pressed={mode === 'zh'}
+                className={`flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-all cursor-pointer text-center ${
+                    mode === 'zh' ? 'bg-white text-blue-600 font-bold shadow-xs' : 'text-[#5a6572]'
+                  }`}
+              >
+                {t('render.modeZh')}
+              </button>
             </div>
 
             {/* Show Header Checkbox */}
@@ -842,62 +855,21 @@ export default function App() {
               />
               <span className="font-medium">{t('render.showHead')}</span>
             </label>
-          </div>
 
-          {/* Author Meta inputs */}
-          {showHead && (
-            <div className="pt-2 border-t border-dashed border-[#e3e8ee] space-y-2">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-                <div className="app-inset flex items-center gap-2 bg-[#fbfcfe] px-3 py-1 rounded-xl border border-[#e3e8ee]">
-                  <span className="text-[#8a94a3] text-[11px] shrink-0">{t('render.authorNickname')}</span>
-                  <input
-                    type="text"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="可留空"
-                    className="w-full bg-transparent text-xs py-1 focus:outline-none"
-                  />
-                </div>
-
-                <div className="app-inset flex items-center gap-2 bg-[#fbfcfe] px-3 py-1 rounded-xl border border-[#e3e8ee]">
-                  <span className="text-[#8a94a3] text-[11px] shrink-0">{t('render.authorHandle')}</span>
-                  <input
-                    type="text"
-                    value={handle}
-                    onChange={(e) => setHandle(e.target.value)}
-                    placeholder="@xxx"
-                    className="w-full bg-transparent text-xs py-1 focus:outline-none"
-                  />
-                </div>
-
-                <div className="app-inset flex items-center gap-2 bg-[#fbfcfe] px-3 py-1 rounded-xl border border-[#e3e8ee]">
-                  <span className="text-[#8a94a3] text-[11px] shrink-0">{t('render.authorTime')}</span>
-                  <input
-                    type="text"
-                    value={time}
-                    onChange={(e) => setTime(formatCleanTime(e.target.value))}
-                    placeholder="如 2026年9月"
-                    className="w-full bg-transparent text-xs py-1 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {/* Toggle Paragraph Editor */}
-              {tweets.length > 0 && (
-                <div className="flex justify-end pt-1">
-                  <button
-                    type="button"
-                    onClick={() => setShowEditor(!showEditor)}
-                    className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 cursor-pointer py-1"
-                  >
-                    <Edit3 className="w-3.5 h-3.5" />
-                    <span>{showEditor ? t('render.editorToggleClose') : t('render.editorToggleOpen')}</span>
-                    {showEditor ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              )}
+            {/* Toggle Paragraph Editor (always visible when tweets exist) */}
+            {tweets.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowEditor(!showEditor)}
+                className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 cursor-pointer py-1"
+              >
+                <Edit3 className="w-3.5 h-3.5" />
+                <span>{showEditor ? t('render.editorToggleClose') : t('render.editorToggleOpen')}</span>
+                {showEditor ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
+            )}
             </div>
-          )}
+          </div>
 
           {/* Collapsible Unit Editor */}
           {showEditor && tweets.length > 0 && (

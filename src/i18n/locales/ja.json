@@ -26,10 +26,10 @@
   "render": {
     "title": "レンダリングと翻訳",
     "modeLabel": "テキストスタイル",
-    "modeBoth": "日英对照",
-    "modeEn": "原文のみ",
-    "modeZh": "翻訳のみ",
-    "showHead": "投稿ヘッダーを表示（名前 / ハンドル / 日時）",
+    "modeBoth": "デフォルト",
+    "modeEn": "原文",
+    "modeZh": "翻訳",
+    "showHead": "投稿ヘッダーを表示",
     "authorNickname": "名前",
     "authorHandle": "ハンドル",
     "authorTime": "日時",
@@ -47,7 +47,7 @@
     "retranslate": "再翻訳",
     "fillTranslate": "翻訳を補完",
     "translationPlaceholder": "ここに翻訳を入力、または右上の「翻訳」で自動生成...",
-    "targetLang": "翻訳先言語",
+    "targetLang": "",
     "targetLangPopover": "翻訳先言語を選択"
   },
   "preview": {

@@ -310,21 +310,52 @@ html:not([data-app-style]) .app-root {
   background: transparent;
 }
 
-/* ---------------- 玻璃拟态（默认 · 冰川蓝背景） ---------------- */
-/* 背景：冰川蓝冰面材质 —— 冰蓝渐变（带明暗冰层带）+ 顶部镜面高光 + 斜向反光 + 竖向冰晶纹理；
-   极淡色卡光晕让玻璃层与色卡保持呼应（不参与强烈染色）。 */
+/* ---------------- 玻璃拟态（默认 · 斜纹玻璃背景） ---------------- */
+/* 背景：斜纹玻璃材质 —— 45° 对角线条纹（随色卡变化）+ 顶部镜面高光 + 斜向反光；
+   面板叠加 backdrop-filter 磨砂，形成斜纹玻璃层次。 */
 html[data-app-style='glass'] body,
 html:not([data-app-style]) body {
-  /* 蓝白材质：亮蓝白渐变（以白为主、淡蓝点缀）+ 顶部镜面高光 + 斜向反光 + 竖向冰晶纹理；
-     透明玻璃面板浮在蓝白底上，磨砂层次清晰可辨。 */
   background:
-    radial-gradient(120% 80% at 82% 6%, color-mix(in srgb, var(--app-accent) 7%, transparent), transparent 52%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.2) 14%, transparent 26%),
-    linear-gradient(-20deg, transparent 34%, rgba(255, 255, 255, 0.4) 50%, transparent 66%),
-    repeating-linear-gradient(90deg, rgba(99, 156, 196, 0.05) 0px, rgba(99, 156, 196, 0.05) 1px, transparent 1px, transparent 3px),
-    radial-gradient(58% 48% at 16% 90%, rgba(120, 178, 214, 0.2), transparent 60%),
-    radial-gradient(50% 42% at 88% 12%, rgba(255, 255, 255, 0.85), transparent 60%),
-    linear-gradient(160deg, #fbfdff 0%, #eaf4fb 40%, #d6ebf7 64%, #f6fbff 100%);
+    /* 色卡光晕：右上角极淡扩散 */
+    radial-gradient(120% 80% at 82% 6%, color-mix(in srgb, var(--app-accent) 8%, transparent), transparent 52%),
+    /* 顶部镜面高光 */
+    linear-gradient(180deg, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.16) 14%, transparent 26%),
+    /* 斜向反光带 */
+    linear-gradient(-20deg, transparent 34%, rgba(255, 255, 255, 0.35) 50%, transparent 66%),
+    /* 斜纹 ①：粗条纹 — 宽间距交替，色卡主导染色 */
+    repeating-linear-gradient(
+      135deg,
+      color-mix(in srgb, var(--app-accent) 5%, rgba(255, 255, 255, 0.6)) 0px,
+      color-mix(in srgb, var(--app-accent) 5%, rgba(255, 255, 255, 0.6)) 32px,
+      rgba(255, 255, 255, 0.3) 32px,
+      rgba(255, 255, 255, 0.3) 64px
+    ),
+    /* 斜纹 ②：细条纹线 — 色卡半透线，在粗条纹交界处强化分割 */
+    repeating-linear-gradient(
+      135deg,
+      transparent 0px,
+      transparent 16px,
+      color-mix(in srgb, var(--app-accent) 8%, rgba(255, 255, 255, 0.55)) 16px,
+      color-mix(in srgb, var(--app-accent) 8%, rgba(255, 255, 255, 0.55)) 17px,
+      transparent 17px,
+      transparent 33px
+    ),
+    /* 偏移细线层（相位错开，丰富斜纹层次） */
+    repeating-linear-gradient(
+      135deg,
+      transparent 0px,
+      transparent 40px,
+      color-mix(in srgb, var(--app-accent) 4%, rgba(255, 255, 255, 0.4)) 40px,
+      color-mix(in srgb, var(--app-accent) 4%, rgba(255, 255, 255, 0.4)) 41px,
+      transparent 41px,
+      transparent 81px
+    ),
+    /* 底部冷光漫射 */
+    radial-gradient(58% 48% at 16% 90%, color-mix(in srgb, var(--app-accent) 8%, rgba(200, 210, 225, 0.3)), transparent 60%),
+    /* 顶部暖光漫射 */
+    radial-gradient(50% 42% at 88% 12%, rgba(255, 255, 255, 0.82), transparent 60%),
+    /* 基底淡色渐变 */
+    linear-gradient(160deg, #fafbfd 0%, #eef4f9 40%, #e0ecf4 64%, #f4fafe 100%);
   background-attachment: fixed;
 }
 

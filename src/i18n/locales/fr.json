@@ -26,10 +26,10 @@
   "render": {
     "title": "Rendu et traduction",
     "modeLabel": "Style de texte",
-    "modeBoth": "Bilingue",
-    "modeEn": "Original seul",
-    "modeZh": "Traduction seule",
-    "showHead": "Afficher l'en-tête de la publication (nom / identifiant / heure)",
+    "modeBoth": "Défaut",
+    "modeEn": "Original",
+    "modeZh": "Traduction",
+    "showHead": "Afficher l'en-tête de la publication",
     "authorNickname": "Nom",
     "authorHandle": "Identifiant",
     "authorTime": "Heure",
@@ -47,7 +47,7 @@
     "retranslate": "Re-traduire",
     "fillTranslate": "Compléter la traduction",
     "translationPlaceholder": "Saisissez la traduction ici, ou cliquez sur « Traduire » en haut à droite pour la générer...",
-    "targetLang": "Langue cible",
+    "targetLang": "",
     "targetLangPopover": "Choisir la langue cible"
   },
   "preview": {

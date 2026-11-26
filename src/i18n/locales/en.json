@@ -26,10 +26,10 @@
   "render": {
     "title": "Render & Translate",
     "modeLabel": "Text Style",
-    "modeBoth": "Bilingual",
-    "modeEn": "Original Only",
-    "modeZh": "Translation Only",
-    "showHead": "Show post header (name / handle / time)",
+    "modeBoth": "Default",
+    "modeEn": "Original",
+    "modeZh": "Translation",
+    "showHead": "Show post header",
     "authorNickname": "Name",
     "authorHandle": "Handle",
     "authorTime": "Time",
@@ -47,7 +47,7 @@
     "retranslate": "Re-translate",
     "fillTranslate": "Fill translation",
     "translationPlaceholder": "Enter translation here, or click \"Translate\" at top-right to auto-generate...",
-    "targetLang": "Target language",
+    "targetLang": "",
     "targetLangPopover": "Select target language"
   },
   "preview": {

@@ -26,10 +26,10 @@
   "render": {
     "title": "Renderizar y traducir",
     "modeLabel": "Estilo de texto",
-    "modeBoth": "Bilingüe",
-    "modeEn": "Solo original",
-    "modeZh": "Solo traducción",
-    "showHead": "Mostrar cabecera de la publicación (nombre / usuario / hora)",
+    "modeBoth": "Predeterminado",
+    "modeEn": "Original",
+    "modeZh": "Traducción",
+    "showHead": "Mostrar cabecera de la publicación",
     "authorNickname": "Nombre",
     "authorHandle": "Usuario",
     "authorTime": "Hora",
@@ -47,7 +47,7 @@
     "retranslate": "Volver a traducir",
     "fillTranslate": "Completar traducción",
     "translationPlaceholder": "Introduce la traducción aquí, o haz clic en \"Traducir\" arriba a la derecha para generarla...",
-    "targetLang": "Idioma destino",
+    "targetLang": "",
     "targetLangPopover": "Seleccionar idioma destino"
   },
   "preview": {
