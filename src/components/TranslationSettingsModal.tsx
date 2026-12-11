@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Settings, Shield, Key, Globe, Check, X, Loader2, Sparkles, AlertCircle } from 'lucide-react';
 import { TranslationConfig, TranslationEngine } from '../types';
 import { saveTranslationConfig } from '../utils/translationStorage';
+import { fetchWithTimeout, isTimeoutError } from '../utils/fetchWithTimeout';
 
 interface TranslationSettingsModalProps {
   isOpen: boolean;
@@ -60,7 +61,7 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
     setTestResult(null);
     try {
       const sample = "Today's rally was led by $NVDA and optical suppliers.";
-      const res = await fetch('/api/translate-text', {
+      const res = await fetchWithTimeout('/api/translate-text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -93,7 +94,9 @@ export const TranslationSettingsModal: React.FC<TranslationSettingsModalProps> =
     } catch (e: any) {
       setTestResult({
         ok: false,
-        msg: t('translateSettings.testFail', { msg: e.message }),
+        msg: isTimeoutError(e)
+          ? t('toast.translateTimeout')
+          : t('translateSettings.testFail', { msg: e.message }),
       });
     } finally {
       setTesting(false);

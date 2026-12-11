@@ -85,7 +85,8 @@
     "translatingSegment": "この段落を翻訳中...",
     "translatedSegment": "段落の翻訳を更新しました！",
     "translateFail": "翻訳失敗",
-    "translateRequestFail": "翻訳リクエスト失敗: {{msg}}"
+    "translateRequestFail": "翻訳リクエスト失敗: {{msg}}",
+    "translateTimeout": "翻訳がタイムアウトしました（10 秒以上）。ネットワークまたは翻訳サービスの応答が遅すぎます。接続を確認し、しばらくしてから再試行するか、別の翻訳エンジンに切り替えてください。"
   },
   "error": {
     "emptyInput": "解析するHTMLソースまたはツイート内容を入力してください（Markdown対応）",

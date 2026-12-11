@@ -17,6 +17,7 @@ import { TranslationConfig, TranslationEngine, CardTheme, AppStyle } from '../ty
 import { CARD_THEMES } from '../utils/themePresets';
 import { getDefaultPreviewTweet } from '../utils/languages';
 import { saveTranslationConfig } from '../utils/translationStorage';
+import { fetchWithTimeout, isTimeoutError } from '../utils/fetchWithTimeout';
 
 interface SystemSettingsModalProps {
   isOpen: boolean;
@@ -144,7 +145,7 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
     setTestResult(null);
     try {
       const sample = "Tlife is like a boat.";
-      const res = await fetch('/api/translate-text', {
+      const res = await fetchWithTimeout('/api/translate-text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -178,7 +179,9 @@ export const SystemSettingsModal: React.FC<SystemSettingsModalProps> = ({
     } catch (e: any) {
       setTestResult({
         ok: false,
-        msg: t('translateSettings.testFail', { msg: e.message }),
+        msg: isTimeoutError(e)
+          ? t('toast.translateTimeout')
+          : t('translateSettings.testFail', { msg: e.message }),
       });
     } finally {
       setTesting(false);

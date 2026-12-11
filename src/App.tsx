@@ -2,7 +2,6 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
 import {
-  Sparkles,
   Copy,
   Download,
   BookOpen,
@@ -10,11 +9,7 @@ import {
   AlertCircle,
   Link as LinkIcon,
   ChevronDown,
-  ChevronUp,
   FileText,
-  Edit3,
-  Trash2,
-  Plus,
   Settings,
   Globe,
   Loader2,
@@ -27,6 +22,8 @@ import { TweetCard } from './components/TweetCard';
 import { UrlRecognizeModal } from './components/UrlRecognizeModal';
 import { SystemSettingsModal } from './components/SystemSettingsModal';
 import { loadTranslationConfig, saveTranslationConfig } from './utils/translationStorage';
+import { fetchWithTimeout, isTimeoutError } from './utils/fetchWithTimeout';
+import { proxiedImageUrl } from './utils/imageProxy';
 import { CARD_THEMES } from './utils/themePresets';
 import { getLanguageName, getDefaultPreviewTweet, detectSystemLanguage, TARGET_LANGUAGES } from './utils/languages';
 
@@ -124,9 +121,6 @@ export default function App() {
 
   // Modal state for "输入图文地址，自动识别推文内容并分段翻译"
   const [isUrlModalOpen, setIsUrlModalOpen] = useState<boolean>(false);
-
-  // Edit units panel accordion
-  const [showEditor, setShowEditor] = useState<boolean>(false);
 
   // Card element references for export
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -269,7 +263,7 @@ export default function App() {
         (content.startsWith('http') && !content.includes('<') && !content.includes('\n'));
 
       if (isUrl) {
-        const res = await fetch('/api/recognize-and-translate', {
+        const res = await fetchWithTimeout('/api/recognize-and-translate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -300,7 +294,7 @@ export default function App() {
           showToast(t('error.noTweet'), true);
           return;
         }
-        const tRes = await fetch('/api/translate-text', {
+        const tRes = await fetchWithTimeout('/api/translate-text', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -330,8 +324,11 @@ export default function App() {
         showToast(t('toast.translatedUnits', { count: translatedUnits.length }));
       }
     } catch (err: any) {
-      setErrorMessage(err.message || t('toast.translateFail'));
-      showToast(err.message || t('toast.translateFail'), true);
+      const msg = isTimeoutError(err)
+        ? t('toast.translateTimeout')
+        : err.message || t('toast.translateFail');
+      setErrorMessage(msg);
+      showToast(msg, true);
     } finally {
       setIsTranslatingInput(false);
     }
@@ -398,9 +395,11 @@ export default function App() {
         name: result.author?.name || name || t('url.author'),
         handle: result.author?.handle || handle || '',
         time: formatCleanTime(result.author?.time || time || ''),
+        avatarUrl: proxiedImageUrl(result.author?.avatarUrl),
       },
       units,
       tickers: detectedTickers,
+      images: result.images?.map(proxiedImageUrl).filter((u): u is string => !!u),
     };
 
     setTweets([newItem]);
@@ -490,71 +489,6 @@ export default function App() {
       .catch(() => {
         showToast(t('toast.copyTextFail'), true);
       });
-  };
-
-  // Unit edits
-  const handleUpdateUnit = (tweetIdx: number, unitIdx: number, field: 'en' | 'zh', val: string) => {
-    setTweets((prev) => {
-      const next = [...prev];
-      const t = { ...next[tweetIdx] };
-      const u = [...t.units];
-      u[unitIdx] = { ...u[unitIdx], [field]: val };
-      t.units = u;
-      t.tickers = extractTickers(u);
-      next[tweetIdx] = t;
-      return next;
-    });
-  };
-
-  const handleDeleteUnit = (tweetIdx: number, unitIdx: number) => {
-    setTweets((prev) => {
-      const next = [...prev];
-      const t = { ...next[tweetIdx] };
-      t.units = t.units.filter((_, i) => i !== unitIdx);
-      t.tickers = extractTickers(t.units);
-      next[tweetIdx] = t;
-      return next;
-    });
-  };
-
-  const handleTranslateSingleUnit = async (tweetIdx: number, unitIdx: number) => {
-    const tweet = tweets[tweetIdx];
-    if (!tweet || !tweet.units[unitIdx]) return;
-    const text = tweet.units[unitIdx].en;
-    if (!text.trim()) return;
-
-    showToast(t('toast.translatingSegment'));
-    try {
-      const res = await fetch('/api/translate-text', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text,
-          targetLanguage: translationConfig.targetLanguage || 'zh-CN',
-          engine: translationConfig.engine,
-          customSettings: translationConfig.customSettings,
-        }),
-      });
-      const data = await res.json();
-      if (res.ok && data.success && data.text) {
-        handleUpdateUnit(tweetIdx, unitIdx, 'zh', data.text);
-        showToast(t('toast.translatedSegment'));
-      } else {
-        showToast(data.error || t('toast.translateFail'), true);
-      }
-    } catch (e: any) {
-      showToast(t('toast.translateRequestFail', { msg: e.message }), true);
-    }
-  };
-
-  const handleAddUnit = (tweetIdx: number) => {
-    setTweets((prev) => {
-      const next = [...prev];
-      const t = { ...next[tweetIdx] };
-      t.units = [...t.units, { id: `add-${Date.now()}`, en: '', zh: '' }];
-      next[tweetIdx] = t;
-      return next;
-    });
   };
 
   // Default preview card always shows the system-language hint copy;
@@ -855,87 +789,8 @@ export default function App() {
               />
               <span className="font-medium">{t('render.showHead')}</span>
             </label>
-
-            {/* Toggle Paragraph Editor (always visible when tweets exist) */}
-            {tweets.length > 0 && (
-              <button
-                type="button"
-                onClick={() => setShowEditor(!showEditor)}
-                className="flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 cursor-pointer py-1"
-              >
-                <Edit3 className="w-3.5 h-3.5" />
-                <span>{showEditor ? t('render.editorToggleClose') : t('render.editorToggleOpen')}</span>
-                {showEditor ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-              </button>
-            )}
             </div>
           </div>
-
-          {/* Collapsible Unit Editor */}
-          {showEditor && tweets.length > 0 && (
-            <div className="p-3 sm:p-4 bg-gray-50 border border-gray-200 rounded-xl space-y-3 mt-2">
-              <div className="flex items-center justify-between text-xs text-gray-700 font-bold">
-                <span>{t('render.editorTitle')}</span>
-                <button
-                  type="button"
-                  onClick={() => handleAddUnit(0)}
-                  className="flex items-center gap-1 text-blue-600 hover:text-blue-700 text-xs font-normal cursor-pointer"
-                >
-                  <Plus className="w-3 h-3" /> {t('render.addUnit')}
-                </button>
-              </div>
-
-              <div className="space-y-3 max-h-72 overflow-y-auto pr-1">
-                {tweets[0]?.units.map((unit, uIdx) => (
-                  <div
-                    key={unit.id || uIdx}
-                    className="p-3 bg-white border border-gray-200 rounded-xl text-xs space-y-1.5 relative"
-                  >
-                    <div className="flex items-center justify-between text-gray-400 text-[11px]">
-                      <span>{t('render.unit')} {uIdx + 1}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteUnit(0, uIdx)}
-                        className="text-gray-400 hover:text-red-500"
-                        title={t('render.deleteUnit')}
-                      >
-                        <Trash2 className="w-3 h-3" />
-                      </button>
-                    </div>
-                    <div>
-                      <span className="text-[11px] text-gray-500 font-medium">{t('render.original')}</span>
-                      <textarea
-                        value={unit.en}
-                        onChange={(e) => handleUpdateUnit(0, uIdx, 'en', e.target.value)}
-                        rows={2}
-                        className="w-full mt-0.5 p-1.5 text-xs bg-gray-50 border border-gray-200 rounded text-gray-800"
-                      />
-                    </div>
-                    <div>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] text-blue-600 font-medium">{t('render.translationLabel')}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleTranslateSingleUnit(0, uIdx)}
-                          className="text-[10px] text-blue-600 hover:text-blue-800 flex items-center gap-1 cursor-pointer font-normal"
-                        >
-                          <Sparkles className="w-2.5 h-2.5" />
-                          <span>{unit.zh ? t('render.retranslate') : t('render.fillTranslate')}</span>
-                        </button>
-                      </div>
-                      <textarea
-                        value={unit.zh}
-                        onChange={(e) => handleUpdateUnit(0, uIdx, 'zh', e.target.value)}
-                        placeholder={t('render.translationPlaceholder')}
-                        rows={2}
-                        className="w-full mt-0.5 p-1.5 text-xs bg-blue-50/50 border border-blue-200 rounded text-gray-800"
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </section>
 
         {/* Panel ③: 渲染预览与单卡导出 */}
@@ -978,8 +833,8 @@ export default function App() {
                   theme={cardTheme}
                 />
 
-                {/* Card Action Bar (Optimized for Mobile Touch) */}
-                <div className="pt-1 w-full">
+                {/* Card Action Bar — 内容超过一屏时吸底悬浮，滚到按钮自然位置时自动归位 */}
+                <div className="sticky bottom-0 z-30 pt-1 w-full">
                   <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center sm:justify-end sm:gap-2">
                     <button
                       type="button"

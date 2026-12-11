@@ -85,7 +85,8 @@
     "translatingSegment": "Traduciendo este segmento...",
     "translatedSegment": "¡Segmento traducido y actualizado!",
     "translateFail": "Error de traducción",
-    "translateRequestFail": "Error en la solicitud de traducción: {{msg}}"
+    "translateRequestFail": "Error en la solicitud de traducción: {{msg}}",
+    "translateTimeout": "Traducción cancelada (más de 10 segundos). La red o el servicio de traducción responden demasiado lento: compruebe su conexión, inténtelo de nuevo más tarde o cambie de motor de traducción."
   },
   "error": {
     "emptyInput": "Introduce código HTML o contenido del tuit para analizar (compatible con Markdown)",

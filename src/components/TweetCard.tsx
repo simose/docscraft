@@ -1,4 +1,4 @@
-import React, { forwardRef } from 'react';
+import React, { forwardRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { TweetItem, RenderMode, CardTheme } from '../types';
 import { MarkdownBlock } from '../utils/markdown';
@@ -15,9 +15,17 @@ interface TweetCardProps {
 export const TweetCard = forwardRef<HTMLDivElement, TweetCardProps>(
   ({ tweet, mode, showHead, theme = 'classic' }, ref) => {
     const { t } = useTranslation();
-    const { author, units, tickers } = tweet;
+    const { author, units, tickers, images } = tweet;
     const activeTheme = CARD_THEMES[theme] || CARD_THEMES.classic;
     const st = activeTheme.styles;
+    const [avatarFailed, setAvatarFailed] = useState(false);
+    const [failedImages, setFailedImages] = useState<Record<number, boolean>>({});
+
+    // 头像来源变更时重置失败标记，避免换推文后沿用上一次的失败状态
+    React.useEffect(() => {
+      setAvatarFailed(false);
+      setFailedImages({});
+    }, [author.avatarUrl, images]);
 
     const avatarLetter = (
       author.name
@@ -74,9 +82,21 @@ export const TweetCard = forwardRef<HTMLDivElement, TweetCardProps>(
                 fontWeight: 700,
                 fontSize: '15px',
                 boxShadow: '0 1px 4px rgba(0,0,0,0.12)',
+                overflow: 'hidden',
               }}
             >
-              {avatarLetter}
+              {author.avatarUrl && !avatarFailed ? (
+                <img
+                  src={author.avatarUrl}
+                  alt={author.name || 'avatar'}
+                  crossOrigin="anonymous"
+                  referrerPolicy="no-referrer"
+                  onError={() => setAvatarFailed(true)}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+              ) : (
+                avatarLetter
+              )}
             </div>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div
@@ -220,6 +240,43 @@ export const TweetCard = forwardRef<HTMLDivElement, TweetCardProps>(
             );
           })}
         </div>
+
+        {/* Tweet Images — 垂直堆叠，每张图等比缩放：宽度小于文本域则保持原尺寸，超过则缩到文本域宽 */}
+        {images && images.length > 0 && (
+          <div
+            className="tweet-images"
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '10px',
+              marginTop: '14px',
+            }}
+          >
+            {images.map((src, idx) =>
+              failedImages[idx] ? null : (
+                <img
+                  key={`${src}-${idx}`}
+                  src={src}
+                  alt={`image-${idx + 1}`}
+                  crossOrigin="anonymous"
+                  referrerPolicy="no-referrer"
+                  onError={() => setFailedImages((prev) => ({ ...prev, [idx]: true }))}
+                  style={{
+                    width: 'auto',
+                    maxWidth: '100%',
+                    height: 'auto',
+                    maxHeight: 'none',
+                    objectFit: 'contain',
+                    borderRadius: '12px',
+                    border: `1px solid ${st.dividerColor}`,
+                    display: 'block',
+                    alignSelf: 'flex-start',
+                  }}
+                />
+              )
+            )}
+          </div>
+        )}
 
         {/* Tickers Chips */}
         {tickers && tickers.length > 0 && (

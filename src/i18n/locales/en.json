@@ -85,7 +85,8 @@
     "translatingSegment": "Translating this segment...",
     "translatedSegment": "Segment translated & updated!",
     "translateFail": "Translation failed",
-    "translateRequestFail": "Translation request failed: {{msg}}"
+    "translateRequestFail": "Translation request failed: {{msg}}",
+    "translateTimeout": "Translation timed out (over 10 seconds); the request was cancelled. The network or translation service is responding slowly — check your connection, try again later, or switch to another engine."
   },
   "error": {
     "emptyInput": "Please enter HTML source or tweet content to parse (Markdown supported)",

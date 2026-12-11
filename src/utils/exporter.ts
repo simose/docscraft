@@ -100,6 +100,21 @@ function buildCardCss(themeId: string): string {
   font-weight: 600;
   white-space: nowrap;
 }
+.xcard .tweet-images {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+.xcard .tweet-images img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  object-fit: contain;
+  border-radius: 12px;
+  align-self: flex-start;
+}
 .xcard .divider {
   height: 1px;
   background: ${st.dividerColor};
@@ -242,6 +257,10 @@ export async function renderCardToCanvasAsync(cardEl: HTMLElement): Promise<HTML
       pixelRatio: 2,
       backgroundColor: backing,
       cacheBust: true,
+      // 必须保留 query：图片均为 /api/image-proxy?url=...，
+      // 库默认缓存 key 会抹掉 ? 后的内容导致所有图片共用同一 key，
+      // 换推文后导出会命中上一篇的图片 dataURL（页面展示正常但导出是旧图）。
+      includeQueryParams: true,
       skipFonts: true,
       style: {
         margin: '0',
@@ -262,6 +281,7 @@ export async function renderCardToCanvasAsync(cardEl: HTMLElement): Promise<HTML
       pixelRatio: 2,
       backgroundColor: backing,
       cacheBust: true,
+      includeQueryParams: true,
       skipFonts: true,
     });
     if (dataUrl) {

@@ -1,5 +1,7 @@
 import express from 'express';
 import path from 'path';
+import net from 'net';
+import dns from 'dns';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, Type } from '@google/genai';
 import dotenv from 'dotenv';
@@ -37,9 +39,11 @@ interface ExtractedData {
     name?: string;
     handle?: string;
     time?: string;
+    avatarUrl?: string;
   };
   units: ExtractedUnit[];
   tickers?: string[];
+  images?: string[];
   sourceUrl?: string;
   summary?: string;
   translatedWith?: string;
@@ -440,6 +444,10 @@ async function translateAllParagraphs(
   const targetLabel = getLangLabel(targetLang);
   let usedEngine = `谷歌翻译 (${targetLabel})`;
 
+  // 默认且始终优先使用谷歌翻译；只有当用户显式选择了某个引擎并且填写了对应的
+  // API Key 时，才使用该 API。识别模型（selectedModel / recognizeModel）只负责
+  // 内容识别，绝不参与翻译引擎的选择。
+  // 未填 Key 或 Key 无效时统一降级到谷歌翻译。
   if (engine === 'openai' && customSettings?.openai?.apiKey) {
     try {
       translations = await Promise.all(
@@ -458,7 +466,7 @@ async function translateAllParagraphs(
     } catch (err: any) {
       console.warn('DeepL translation failed, falling back:', err.message);
     }
-  } else if (engine === 'gemini' || (selectedModel && selectedModel.startsWith('gemini'))) {
+  } else if (engine === 'gemini' && customSettings?.gemini?.apiKey) {
     try {
       let targetModel = selectedModel && !selectedModel.includes('2.5') ? selectedModel : 'gemini-3.8-flash';
       translations = await Promise.all(
@@ -518,7 +526,7 @@ async function translateAllParagraphs(
 }
 
 // Extract tweet metadata from Twitter/X links using Twitterbot headers
-async function tryFetchTweetDetails(url: string): Promise<{ text?: string; authorName?: string; authorHandle?: string; date?: string; imageUrl?: string } | null> {
+async function tryFetchTweetDetails(url: string): Promise<{ text?: string; authorName?: string; authorHandle?: string; date?: string; imageUrl?: string; imageUrls?: string[]; avatarUrl?: string } | null> {
   try {
     const cleanUrl = url.trim().split('?')[0]; // strip ?s=20 etc
     const match = cleanUrl.match(/(?:twitter\.com|x\.com)\/([^/]+)\/status\/(\d+)/i);
@@ -539,12 +547,17 @@ async function tryFetchTweetDetails(url: string): Promise<{ text?: string; autho
       if (fxRes.ok) {
         const fxData = await fxRes.json();
         if (fxData.tweet && fxData.tweet.text) {
+          const photos: string[] = (fxData.tweet.media?.photos || [])
+            .map((p: any) => p.url)
+            .filter((u: any): u is string => typeof u === 'string' && u.length > 0);
           return {
             text: fxData.tweet.text,
             authorName: fxData.tweet.author?.name || userHandle,
             authorHandle: fxData.tweet.author?.screen_name ? `@${fxData.tweet.author.screen_name}` : `@${userHandle}`,
             date: fxData.tweet.created_at || '',
-            imageUrl: fxData.tweet.media?.photos?.[0]?.url || undefined,
+            avatarUrl: fxData.tweet.author?.avatar_url || undefined,
+            imageUrl: photos[0] || undefined,
+            imageUrls: photos.length ? photos : undefined,
           };
         }
       }
@@ -561,12 +574,15 @@ async function tryFetchTweetDetails(url: string): Promise<{ text?: string; autho
       if (vxRes.ok) {
         const data = await vxRes.json();
         if (data.text) {
+          const photos: string[] = (data.mediaURLs || []).filter((u: any): u is string => typeof u === 'string' && u.length > 0);
           return {
             text: data.text,
             authorName: data.user_name || userHandle,
             authorHandle: data.user_screen_name ? `@${data.user_screen_name}` : `@${userHandle}`,
             date: data.date || '',
-            imageUrl: data.mediaURLs?.[0] || undefined,
+            avatarUrl: data.user_profile_image_url || data.author?.avatar_url || undefined,
+            imageUrl: photos[0] || undefined,
+            imageUrls: photos.length ? photos : undefined,
           };
         }
       }
@@ -872,7 +888,8 @@ app.post('/api/recognize-and-translate', async (req, res) => {
       return res.status(400).json({ error: '请提供图文链接或推文网址。' });
     }
 
-    let detectedAuthor: { name?: string; handle?: string; time?: string } = {};
+    let detectedAuthor: { name?: string; handle?: string; time?: string; avatarUrl?: string } = {};
+    let detectedImages: string[] = [];
     let fetchedTweetText = '';
     let paragraphs: string[] = [];
     let tickers: string[] = [];
@@ -888,6 +905,9 @@ app.post('/api/recognize-and-translate', async (req, res) => {
           if (tweetMeta.authorName) detectedAuthor.name = tweetMeta.authorName;
           if (tweetMeta.authorHandle) detectedAuthor.handle = tweetMeta.authorHandle;
           if (tweetMeta.date) detectedAuthor.time = formatCleanTime(tweetMeta.date);
+          if (tweetMeta.avatarUrl) detectedAuthor.avatarUrl = tweetMeta.avatarUrl;
+          if (tweetMeta.imageUrls?.length) detectedImages = tweetMeta.imageUrls;
+          else if (tweetMeta.imageUrl) detectedImages = [tweetMeta.imageUrl];
           fetchedTweetText = tweetMeta.text;
 
           // Directly parse paragraphs from tweet text (Instant, 100% reliable, zero quota consumption)
@@ -1008,6 +1028,7 @@ app.post('/api/recognize-and-translate', async (req, res) => {
       author: detectedAuthor,
       units: finalUnits,
       tickers,
+      images: detectedImages.length ? detectedImages : undefined,
       sourceUrl: url || undefined,
       translatedWith: enableTranslation ? usedEngineName : undefined,
       extractedWith: usedModelName,
@@ -1031,10 +1052,11 @@ app.post('/api/translate-text', async (req, res) => {
     const { text, texts, targetLanguage = 'zh-CN', engine = 'google', customSettings, model, recognizeModel } = req.body;
     const targetModel = model || recognizeModel || '';
 
+    // 翻译引擎只由用户设置的 engine 决定；model/recognizeModel 仅用于在用户已选择
+    // Gemini 引擎并填了 Key 时指定具体模型，绝不用来强行切换到 Gemini。
     // If batch texts provided (for retranslating multiple untranslated paragraphs at once)
     if (Array.isArray(texts) && texts.length > 0) {
-      const effectiveEngine = (targetModel && targetModel.startsWith('gemini')) ? 'gemini' : engine;
-      const { translations, usedEngine } = await translateAllParagraphs(texts, effectiveEngine, customSettings, targetModel, targetLanguage);
+      const { translations, usedEngine } = await translateAllParagraphs(texts, engine, customSettings, targetModel, targetLanguage);
       return res.json({ success: true, translations, engine: usedEngine });
     }
 
@@ -1042,11 +1064,103 @@ app.post('/api/translate-text', async (req, res) => {
       return res.status(400).json({ error: '请提供待翻译文本' });
     }
 
-    const effectiveEngine = (targetModel && targetModel.startsWith('gemini')) ? 'gemini' : engine;
-    const { translations, usedEngine } = await translateAllParagraphs([text], effectiveEngine, customSettings, targetModel, targetLanguage);
+    const { translations, usedEngine } = await translateAllParagraphs([text], engine, customSettings, targetModel, targetLanguage);
     return res.json({ success: true, text: translations[0] || '', engine: usedEngine });
   } catch (err: any) {
     return res.status(500).json({ error: err.message || '翻译失败' });
+  }
+});
+
+// ---- 同源图片代理 ----
+// 用途：把外链图片（头像 / 推文配图 / og:image）转成同源地址，
+// 避免 html-to-image 导出 PNG 时因跨域图片污染 canvas 而失败。
+// 安全：仅允许 http/https 公网地址，严格拦截回环 / 内网 / 链路本地 / 元数据地址（含 DNS rebinding）。
+const IMAGE_PROXY_MAX_BYTES = 12 * 1024 * 1024; // 单张图片上限 12MB
+
+function isPrivateIpAddress(ip: string): boolean {
+  const family = net.isIP(ip);
+  if (family === 4) {
+    const [a, b] = ip.split('.').map(Number);
+    if (a === 0 || a === 10 || a === 127) return true;          // 本网 / 私有 / 回环
+    if (a === 169 && b === 254) return true;                    // 链路本地 / 云元数据
+    if (a === 172 && b >= 16 && b <= 31) return true;           // 私有
+    if (a === 192 && b === 168) return true;                    // 私有
+    if (a === 100 && b >= 64 && b <= 127) return true;          // CGNAT
+    if (a >= 224) return true;                                  // 组播 / 保留
+    return false;
+  }
+  if (family === 6) {
+    const lower = ip.toLowerCase();
+    if (lower === '::1' || lower === '::') return true;         // 回环 / 未指定
+    if (lower.startsWith('fc') || lower.startsWith('fd')) return true; // unique local
+    if (lower.startsWith('fe8') || lower.startsWith('fe9') || lower.startsWith('fea') || lower.startsWith('feb')) return true; // link-local
+    if (lower.startsWith('::ffff:')) return isPrivateIpAddress(lower.slice(7)); // IPv4-mapped
+    return false;
+  }
+  return true; // 无法识别的地址一律拒绝
+}
+
+async function resolvePublicHost(host: string): Promise<boolean> {
+  // 字面量 IP 直接判定
+  if (net.isIP(host)) return !isPrivateIpAddress(host);
+  // 域名：解析所有 A/AAAA 记录，只要有任一私网 IP 就拒绝（防 DNS rebinding）
+  try {
+    const addresses = await dns.promises.lookup(host, { all: true });
+    if (!addresses.length) return false;
+    return addresses.every((a) => !isPrivateIpAddress(a.address));
+  } catch {
+    return false;
+  }
+}
+
+app.get('/api/image-proxy', async (req, res) => {
+  const raw = typeof req.query.url === 'string' ? req.query.url : '';
+  if (!raw) return res.status(400).json({ error: '缺少 url 参数' });
+
+  let target: URL;
+  try {
+    target = new URL(raw);
+  } catch {
+    return res.status(400).json({ error: 'url 格式无效' });
+  }
+  if (target.protocol !== 'http:' && target.protocol !== 'https:') {
+    return res.status(400).json({ error: '仅支持 http/https 图片地址' });
+  }
+  if (!await resolvePublicHost(target.hostname)) {
+    return res.status(403).json({ error: '该图片地址不被允许' });
+  }
+
+  try {
+    const upstream = await fetch(target.toString(), {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; DocsCraftImageProxy/1.0)',
+        Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+      },
+      signal: AbortSignal.timeout(12000),
+      redirect: 'follow',
+    });
+    if (!upstream.ok) return res.status(502).json({ error: `图片源返回 ${upstream.status}` });
+
+    const contentType = upstream.headers.get('content-type') || '';
+    if (!contentType.toLowerCase().startsWith('image/')) {
+      return res.status(415).json({ error: '目标地址不是图片' });
+    }
+    const contentLength = Number(upstream.headers.get('content-length') || 0);
+    if (contentLength > IMAGE_PROXY_MAX_BYTES) {
+      return res.status(413).json({ error: '图片过大' });
+    }
+
+    const buf = Buffer.from(await upstream.arrayBuffer());
+    if (buf.length > IMAGE_PROXY_MAX_BYTES) {
+      return res.status(413).json({ error: '图片过大' });
+    }
+
+    res.setHeader('Content-Type', contentType.split(';')[0]);
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    return res.send(buf);
+  } catch (err: any) {
+    return res.status(502).json({ error: `代理图片失败: ${err.message || '未知错误'}` });
   }
 });
 

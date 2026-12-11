@@ -85,7 +85,8 @@
     "translatingSegment": "이 문단을 번역 중...",
     "translatedSegment": "문단 번역이 업데이트되었습니다!",
     "translateFail": "번역 실패",
-    "translateRequestFail": "번역 요청 실패: {{msg}}"
+    "translateRequestFail": "번역 요청 실패: {{msg}}",
+    "translateTimeout": "번역 시간 초과(10초 이상)로 요청이 중단되었습니다. 네트워크 또는 번역 서비스 응답이 너무 느립니다. 연결을 확인하고 잠시 후 다시 시도하거나 다른 번역 엔진으로 전환하세요."
   },
   "error": {
     "emptyInput": "파싱할 HTML 소스나 트윗 내용을 입력하세요(Markdown 지원)",

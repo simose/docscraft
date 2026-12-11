@@ -10,6 +10,7 @@ export interface TweetAuthor {
   time: string;
   avatarLetter?: string;
   avatarColor?: string;
+  avatarUrl?: string;
 }
 
 export interface TweetItem {
@@ -17,6 +18,7 @@ export interface TweetItem {
   author: TweetAuthor;
   units: TweetUnit[];
   tickers: string[];
+  images?: string[];
   rawSource?: string;
 }
 
@@ -65,9 +67,11 @@ export interface RecognizeResult {
     name?: string;
     handle?: string;
     time?: string;
+    avatarUrl?: string;
   };
   units: { en: string; zh: string }[];
   tickers?: string[];
+  images?: string[];
   summary?: string;
   sourceUrl?: string;
   extractedWith?: string;

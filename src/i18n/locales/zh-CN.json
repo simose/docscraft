@@ -79,7 +79,8 @@
     "translatingSegment": "正在翻译该段...",
     "translatedSegment": "该段已翻译更新！",
     "translateFail": "翻译失败",
-    "translateRequestFail": "翻译请求失败: {{msg}}"
+    "translateRequestFail": "翻译请求失败: {{msg}}",
+    "translateTimeout": "翻译超时（已超过 10 秒），请求已自动中止。当前网络或翻译服务响应过慢，请检查网络、稍后重试，或改用其他翻译引擎。"
   },
   "error": {
     "emptyInput": "请输入要解析的 HTML 源码或推文内容（支持 Markdown）",

@@ -85,7 +85,8 @@
     "translatingSegment": "Dieses Segment wird übersetzt...",
     "translatedSegment": "Segment übersetzt & aktualisiert!",
     "translateFail": "Übersetzung fehlgeschlagen",
-    "translateRequestFail": "Übersetzungsanfrage fehlgeschlagen: {{msg}}"
+    "translateRequestFail": "Übersetzungsanfrage fehlgeschlagen: {{msg}}",
+    "translateTimeout": "Übersetzung abgebrochen (über 10 Sekunden). Netzwerk oder Übersetzungsdienst antworten zu langsam – prüfen Sie Ihre Verbindung, versuchen Sie es später erneut oder wechseln Sie den Übersetzungsdienst."
   },
   "error": {
     "emptyInput": "Bitte HTML-Quelle oder Tweet-Inhalt zum Parsen eingeben (Markdown unterstützt)",

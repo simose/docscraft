@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { RecognizeResult, TranslationConfig, RecognizeModel } from '../types';
 import { TranslationSettingsModal } from './TranslationSettingsModal';
+import { fetchWithTimeout, isTimeoutError } from '../utils/fetchWithTimeout';
 
 interface UrlRecognizeModalProps {
   isOpen: boolean;
@@ -111,7 +112,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
 
       const matchedPreset = PRESET_EXAMPLES.find((p) => p.url === url.trim());
 
-      const res = await fetch('/api/recognize-and-translate', {
+      const res = await fetchWithTimeout('/api/recognize-and-translate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -141,7 +142,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
       setResult(data);
     } catch (err: any) {
       console.error(err);
-      setError(err.message || t('url.errorProcess'));
+      setError(isTimeoutError(err) ? t('toast.translateTimeout') : err.message || t('url.errorProcess'));
     } finally {
       setLoading(false);
       setStepMsg('');
@@ -212,7 +213,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
       const textsToTranslate = emptyIndices.map((i) => nextUnits[i].en);
 
       // Attempt batch translation with the newly selected model
-      const res = await fetch('/api/translate-text', {
+      const res = await fetchWithTimeout('/api/translate-text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -245,7 +246,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
         // Fallback to sequential translation if batch fails
         for (const i of emptyIndices) {
           try {
-            const singleRes = await fetch('/api/translate-text', {
+            const singleRes = await fetchWithTimeout('/api/translate-text', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({
@@ -271,7 +272,11 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
         setTimeout(() => setRetranslateNotice(''), 3000);
       }
     } catch (e: any) {
-      setRetranslateNotice(t('url.retransFail', { msg: e.message || t('url.networkError') }));
+      setRetranslateNotice(
+        isTimeoutError(e)
+          ? t('toast.translateTimeout')
+          : t('url.retransFail', { msg: e.message || t('url.networkError') })
+      );
     } finally {
       setIsRetranslatingAll(false);
       setTranslatingUnits({});
@@ -306,7 +311,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
 
     setTranslatingUnits((prev) => ({ ...prev, [idx]: true }));
     try {
-      const res = await fetch('/api/translate-text', {
+      const res = await fetchWithTimeout('/api/translate-text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -330,7 +335,7 @@ export const UrlRecognizeModal: React.FC<UrlRecognizeModalProps> = ({
         throw new Error(data.error || t('toast.translateFail'));
       }
     } catch (e: any) {
-      alert(t('url.retryFail', { msg: e.message }));
+      alert(isTimeoutError(e) ? t('toast.translateTimeout') : t('url.retryFail', { msg: e.message }));
     } finally {
       setTranslatingUnits((prev) => ({ ...prev, [idx]: false }));
     }

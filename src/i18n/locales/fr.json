@@ -85,7 +85,8 @@
     "translatingSegment": "Traduction de ce segment...",
     "translatedSegment": "Segment traduit et mis à jour !",
     "translateFail": "Échec de la traduction",
-    "translateRequestFail": "Échec de la requête de traduction : {{msg}}"
+    "translateRequestFail": "Échec de la requête de traduction : {{msg}}",
+    "translateTimeout": "Traduction interrompue (plus de 10 secondes). Le réseau ou le service de traduction répond trop lentement : vérifiez votre connexion, réessayez plus tard ou changez de moteur de traduction."
   },
   "error": {
     "emptyInput": "Veuillez saisir du code HTML ou le contenu du tweet à analyser (Markdown pris en charge)",
